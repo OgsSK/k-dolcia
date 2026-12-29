@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+@theme {
+  /* ===== BERRY — Brand principal ===== */
+  --color-berry-50:  #FBF3F7;
+  --color-berry-100: #F5E1EA;
+  --color-berry-200: #E9BDD0;
+  --color-berry-300: #D48FAC;
+  --color-berry-400: #BC5C83;
+  --color-berry-500: #9E3A5E;
+  --color-berry-600: #7C1D48;
+  --color-berry-700: #611438;
+  --color-berry-800: #46102A;
+  --color-berry-900: #2E0A1C;
+
+  /* ===== HONEY — Accent ===== */
+  --color-honey-50:  #FEF9EC;
+  --color-honey-100: #FBEDC5;
+  --color-honey-200: #F6D88C;
+  --color-honey-300: #EEC157;
+  --color-honey-400: #E5A845;
+  --color-honey-500: #D4A574;
+  --color-honey-600: #B98A5C;
+  --color-honey-700: #8E6845;
+  --color-honey-800: #6A4D33;
+
+  /* ===== CREAM — Base ===== */
+  --color-cream-50:  #FDFBF7;
+  --color-cream-100: #FAF6EF;
+  --color-cream-200: #F2EBDD;
+  --color-cream-300: #E5D9C3;
+
+  /* ===== INK — Encre chaude ===== */
+  --color-ink-900: #1F1A17;
+  --color-ink-800: #2C2520;
+  --color-ink-700: #3D3229;
+  --color-ink-600: #514439;
+  --color-ink-500: #6B5D51;
+  --color-ink-400: #918576;
+  --color-ink-300: #B8AFA3;
+  --color-ink-200: #D4CFC8;
+
+  /* ===== SÉMANTIQUE ===== */
+  --color-success-50:  #ECF7F0;
+  --color-success-200: #A8DEC0;
+  --color-success-600: #2D7A4C;
+  --color-success-700: #1F5D39;
+
+  --color-warning-50:  #FDF6E3;
+  --color-warning-200: #F0D285;
+  --color-warning-600: #C98B27;
+  --color-warning-700: #9A6919;
+
+  --color-danger-50:  #FCEBEB;
+  --color-danger-200: #F0A5A5;
+  --color-danger-600: #C23B3B;
+  --color-danger-700: #962D2D;
+
+  --color-info-50:  #EAF2FB;
+  --color-info-200: #A8C5E8;
+  --color-info-600: #3B6BA5;
+  --color-info-700: #2A507D;
+
+  /* ===== RAYONS ===== */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-full: 9999px;
+
+  /* ===== OMBRES DOUCES ===== */
+  --shadow-xs: 0 1px 2px rgba(31, 26, 23, 0.04);
+  --shadow-sm: 0 1px 2px rgba(31, 26, 23, 0.04), 0 2px 6px rgba(31, 26, 23, 0.05);
+  --shadow-md: 0 1px 2px rgba(31, 26, 23, 0.04), 0 4px 12px rgba(31, 26, 23, 0.06);
+  --shadow-lg: 0 4px 12px rgba(31, 26, 23, 0.06), 0 12px 24px rgba(31, 26, 23, 0.08);
+  --shadow-xl: 0 8px 24px rgba(31, 26, 23, 0.08), 0 24px 48px rgba(31, 26, 23, 0.10);
+
+  /* ===== TYPOGRAPHIE ===== */
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  /* ===== ANIMATIONS ===== */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --surface-page: var(--color-cream-50);
+  --surface-card: #ffffff;
+  --surface-subtle: var(--color-cream-100);
+  --border-subtle: var(--color-cream-300);
+  --border-strong: var(--color-ink-300);
+  --focus-ring: var(--color-berry-500);
+}
+
+* {
+  border-color: var(--border-subtle);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--surface-page);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-ink-900);
+}
+
+h1 { letter-spacing: -0.03em; }
+
+/* Focus visible cohérent partout */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Chiffres tabulaires pour les prix */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar discrète (desktop) */
+@media (min-width: 768px) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-cream-300);
+    border-radius: 999px;
+    border: 2px solid var(--surface-page);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-ink-300); }
+}
+
+/* Line-clamp utilitaire (Tailwind v4 le fournit déjà mais on garde) */
+@utility line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@utility line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@utility line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
