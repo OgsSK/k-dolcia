@@ -2,7 +2,8 @@
 import type { MetadataRoute } from 'next'
 import { createPublicClient } from '@/lib/supabase/public'
 
-export const instant = false
+// ✅ Pas de `export const instant = false` ici :
+// les routes sitemap/robots/og-image ne supportent pas cette option en Next 16.5.3
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kdolcia.actoos.com'
@@ -11,10 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createPublicClient()
 
   const [categoriesRes, productsRes, storesRes] = await Promise.all([
-    supabase
-      .from('product_categories')
-      .select('slug')
-      .eq('is_active', true),
+    supabase.from('product_categories').select('slug').eq('is_active', true),
     supabase
       .from('products')
       .select('slug, updated_at')

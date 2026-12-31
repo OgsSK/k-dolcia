@@ -4,7 +4,6 @@ import { ImageResponse } from 'next/og'
 export const alt = "K'Dolcia — La marketplace du sucré au Mali"
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
-export const instant = false
 
 export default function OGImage() {
   return new ImageResponse(
