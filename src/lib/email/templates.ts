@@ -111,7 +111,7 @@ export function basicEmailTemplate({
                 © ${year} K'Dolcia · La marketplace du sucré au Mali
               </p>
               <p style="margin:6px 0 0 0;font-size:12px;color:${BRAND.inkMuted};line-height:1.5;">
-                <a href="${buildUrl('/')}" style="color:${BRAND.berry};text-decoration:none;">kdolcia.com</a>
+                <a href="${buildUrl('/')}" style="color:${BRAND.berry};text-decoration:none;">kdolcia.actoos.com</a>
                 ·
                 <a href="${buildUrl('/contact')}" style="color:${BRAND.inkMuted};text-decoration:underline;">Contact</a>
               </p>

@@ -5,7 +5,7 @@ import { createPublicClient } from '@/lib/supabase/public'
 export const instant = false
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://k-dolcia.actoos.com'
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kdolcia.actoos.com'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = createPublicClient()

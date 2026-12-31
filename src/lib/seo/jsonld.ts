@@ -1,5 +1,5 @@
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kdolcia.com'
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kdolcia.actoos.com'
 
 export function productJsonLd(product: {
   name: string

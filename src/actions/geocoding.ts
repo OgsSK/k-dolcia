@@ -37,7 +37,7 @@ const reverseSchema = z.object({
 const cache = new Map<string, { at: number; data: GeoResult[] }>()
 const CACHE_TTL = 5 * 60 * 1000
 
-const UA = "KDolcia/1.0 (contact@kdolcia.com)"
+const UA = "KDolcia/1.0 (contact@actoos.com)"
 
 function isInsideMali(lat: number, lng: number): boolean {
   return (

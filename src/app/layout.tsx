@@ -19,7 +19,7 @@ const inter = Inter({
 })
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://k-dolcia.actoos.com'
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kdolcia.actoos.com'
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

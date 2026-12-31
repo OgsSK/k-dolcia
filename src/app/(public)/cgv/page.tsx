@@ -34,7 +34,7 @@ export default function CGVPage() {
         Les présentes conditions générales de vente (« CGV ») régissent
         l&apos;utilisation de la plateforme <strong>K&apos;Dolcia</strong>{' '}
         (accessible à l&apos;adresse{' '}
-        <a href="https://kdolcia.com">kdolcia.com</a>) et les relations entre
+        <a href="https://kdolcia.actoos.com">kdolcia.actoos.com</a>) et les relations entre
         K&apos;Dolcia, les vendeurs et les clients dans le cadre de la vente de
         produits sucrés au Mali.
       </p>

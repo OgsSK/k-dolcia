@@ -73,14 +73,6 @@ export async function generateMetadata({
 
   if (!data) return { title: 'Produit introuvable' }
 
-  const imgs = (data as any).product_images ?? []
-  const primary =
-    imgs.find((i: any) => i.is_primary)?.url ??
-    [...imgs].sort(
-      (a: any, b: any) => a.display_order - b.display_order
-    )[0]?.url ??
-    null
-
   const title = data.name
   const description =
     data.description?.slice(0, 160) ??
@@ -89,19 +81,20 @@ export async function generateMetadata({
   return {
     title,
     description,
+    // ✅ Canonical propre (évite les URLs avec ?avisPage=… d'être indexées séparément)
+    alternates: { canonical: `/produits/${slug}` },
     openGraph: {
       title,
       description,
       type: 'website',
-      images: primary
-        ? [{ url: primary, width: 1200, height: 1200 }]
-        : undefined,
+      // ✅ Ne pas mettre `images` ici : c'est `opengraph-image.tsx`
+      //    qui génère l'image dynamique (image produit + nom + prix + boutique)
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: primary ? [primary] : undefined,
+      // ✅ Idem : Twitter retombe automatiquement sur opengraph-image.tsx
     },
   }
 }

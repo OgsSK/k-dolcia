@@ -17,7 +17,7 @@ export const EMAIL_REPLY_TO =
   process.env.RESEND_ADMIN_EMAIL ?? 'contact@exemple.com'
 
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kdolcia.com'
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kdolcia.actoos.com'
 
 export function buildUrl(path: string): string {
   if (path.startsWith('http')) return path
