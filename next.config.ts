@@ -29,7 +29,8 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co https://*.supabase.in",
+      // ✅ Ajout de wss:// pour le Realtime Supabase (WebSocket)
+      "connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co wss://*.supabase.in",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -39,19 +40,10 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
-  // ✅ Cache Components activé + Partial Prefetching explicite
-  // Supprime le warning Next 16 ("cacheComponents is enabled without
-  // a corresponding partialPrefetching option")
   cacheComponents: true,
   partialPrefetching: true,
 
-  // ✅ Autorise les Server Actions / HMR depuis le LAN en dev
-  // (utile pour tester depuis un téléphone sur 192.168.x.x)
-  allowedDevOrigins: [
-    '192.168.129.48',
-    'localhost',
-    '127.0.0.1',
-  ],
+  allowedDevOrigins: ['192.168.129.48', 'localhost', '127.0.0.1'],
 
   images: {
     remotePatterns: [
@@ -72,7 +64,6 @@ const nextConfig: NextConfig = {
     },
   },
 
-  // Headers de sécurité sur toutes les routes
   async headers() {
     return [
       {
