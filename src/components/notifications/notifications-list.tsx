@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -20,7 +19,6 @@ export function NotificationsList({
   notifications,
   unreadCount,
 }: NotificationsListProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -29,7 +27,6 @@ export function NotificationsList({
     startTransition(async () => {
       const res = await markAllNotificationsAsRead()
       if (res && 'error' in res) setError(res.error ?? 'Erreur')
-      else router.refresh()
     })
   }
 

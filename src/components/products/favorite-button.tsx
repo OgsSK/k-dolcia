@@ -2,12 +2,11 @@
 
 import { useState, useEffect, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Heart, Loader2 } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   toggleFavoriteProductAction,
   toggleFavoriteStoreAction,
-  getFavoriteIdsAction,
 } from '@/actions/favorites'
 
 // Cache module-level (partagé entre tous les boutons d'une même session)
@@ -24,7 +23,13 @@ async function ensureLoaded() {
   if (cache.loaded && Date.now() - cache.timestamp < 30000) return
   if (cache.promise) return cache.promise
   cache.promise = (async () => {
-    const res = await getFavoriteIdsAction()
+    const res: {
+      authenticated: boolean
+      productIds: string[]
+      storeIds: string[]
+    } = await fetch('/api/favorites', { cache: 'no-store' })
+      .then((r) => r.json())
+      .catch(() => ({ authenticated: false, productIds: [], storeIds: [] }))
     cache.authenticated = res.authenticated
     cache.products = new Set(res.productIds)
     cache.stores = new Set(res.storeIds)
@@ -76,12 +81,18 @@ export function FavoriteButton({
       return
     }
 
+    const previous = isFav
+    setIsFav(!previous)
+
     startTransition(async () => {
       const res = productId
         ? await toggleFavoriteProductAction(productId)
         : await toggleFavoriteStoreAction(storeId!)
 
-      if (!res || 'error' in res) return
+      if (!res || 'error' in res) {
+        setIsFav(previous)
+        return
+      }
 
       if (productId) {
         if (res.isFavorite) cache.products.add(productId)
@@ -91,7 +102,6 @@ export function FavoriteButton({
         else cache.stores.delete(storeId)
       }
       setIsFav(res.isFavorite)
-      router.refresh()
     })
   }
 
@@ -113,27 +123,18 @@ export function FavoriteButton({
       onClick={handleClick}
       disabled={pending}
       className={cn(
-        'flex items-center justify-center rounded-full bg-white/90 backdrop-blur-sm border border-cream-300 shadow-sm hover:bg-white transition-all',
+        'flex items-center justify-center rounded-full bg-white border border-cream-300 shadow-sm hover:bg-white transition-all',
         size === 'sm' ? 'h-7 w-7' : 'h-9 w-9',
         className
       )}
       aria-label={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
     >
-      {pending ? (
-        <Loader2
-          className={cn(
-            'animate-spin text-ink-500',
-            size === 'sm' ? 'h-3 w-3' : 'h-4 w-4'
-          )}
-        />
-      ) : (
-        <Heart
-          className={cn(
-            size === 'sm' ? 'h-3 w-3' : 'h-4 w-4',
-            isFav ? 'fill-berry-600 text-berry-600' : 'text-ink-500'
-          )}
-        />
-      )}
+      <Heart
+        className={cn(
+          size === 'sm' ? 'h-3 w-3' : 'h-4 w-4',
+          isFav ? 'fill-berry-600 text-berry-600' : 'text-ink-500'
+        )}
+      />
     </button>
   )
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import {
   Card,
   CardContent,
@@ -23,9 +23,7 @@ export default async function AdminSellersPage() {
   await io()
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: profile } = await supabase

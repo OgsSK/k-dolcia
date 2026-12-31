@@ -1,4 +1,4 @@
-const CACHE = 'kdolcia-v1'
+const CACHE = 'kdolcia-v2'
 const OFFLINE_URL = '/offline'
 
 const STATIC_ASSETS = ['/offline']
@@ -12,12 +12,24 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    )
+    (async () => {
+      const keys = await caches.keys()
+      await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      if (self.registration.navigationPreload) {
+        await self.registration.navigationPreload.enable()
+      }
+    })()
   )
   self.clients.claim()
 })
+
+function isStaticAsset(url) {
+  return (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/icon') ||
+    url.pathname.startsWith('/apple-icon')
+  )
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request
@@ -26,35 +38,44 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
 
-  // Never cache mutations or API
-  if (url.pathname.startsWith('/api/')) return
+  // Fichiers versionnés : cache d'abord (instantané au 2e chargement)
+  if (isStaticAsset(url)) {
+    event.respondWith(
+      caches.match(req).then(
+        (cached) =>
+          cached ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const clone = res.clone()
+              caches.open(CACHE).then((cache) => cache.put(req, clone))
+            }
+            return res
+          })
+      )
+    )
+    return
+  }
 
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        // Cache successful static assets
-        if (
-          res.ok &&
-          (url.pathname.startsWith('/_next/static/') ||
-            url.pathname.startsWith('/icon') ||
-            url.pathname.startsWith('/apple-icon'))
-        ) {
-          const clone = res.clone()
-          caches.open(CACHE).then((cache) => cache.put(req, clone))
-        }
-        return res
-      })
-      .catch(async () => {
-        const cached = await caches.match(req)
-        if (cached) return cached
-        if (req.mode === 'navigate') {
+  // Pages : réseau direct, page hors-ligne seulement en cas d'échec
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        try {
+          const preloaded = await event.preloadResponse
+          if (preloaded) return preloaded
+          return await fetch(req)
+        } catch {
           const offline = await caches.match(OFFLINE_URL)
-          if (offline) return offline
+          return (
+            offline ||
+            new Response('Hors ligne', {
+              status: 503,
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+            })
+          )
         }
-        return new Response('Hors ligne', {
-          status: 503,
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-        })
-      })
-  )
+      })()
+    )
+  }
+  // Tout le reste (RSC, données, API) passe sans intermédiaire
 })

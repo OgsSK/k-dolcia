@@ -27,7 +27,7 @@ import {
   MessageSquare,
   Users,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import {
   Card,
   CardContent,
@@ -116,9 +116,7 @@ export default async function SellerDashboardPage({
   const params = await searchParams
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: seller } = await supabase

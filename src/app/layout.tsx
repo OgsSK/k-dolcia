@@ -8,7 +8,6 @@ const fraunces = Fraunces({
   subsets: ['latin'],
   variable: '--font-fraunces',
   display: 'swap',
-  axes: ['SOFT', 'WONK', 'opsz'],
 })
 
 const inter = Inter({
@@ -86,14 +85,6 @@ export default function RootLayout({
       className={`${fraunces.variable} ${inter.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-      </head>
       <body className="antialiased" suppressHydrationWarning>
         {children}
         <ServiceWorkerRegister />

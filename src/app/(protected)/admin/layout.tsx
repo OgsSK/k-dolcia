@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { Sidebar, type SidebarItem } from '@/components/ui/sidebar'
 import { DashTopbar } from '@/components/dashboard/dash-topbar'
 import { Logo } from '@/components/layout/logo'
@@ -16,9 +16,7 @@ export default async function AdminLayout({
   await io()
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: profile } = await supabase

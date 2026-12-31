@@ -74,16 +74,13 @@ export function NotificationItem({ notification: n }: NotificationItemProps) {
 
   function handleClick() {
     if (isPending) return
-
-    startTransition(async () => {
-      if (!n.is_read) {
+    // Navigation immédiate, marquage "lu" en arrière-plan
+    if (href) router.push(href)
+    if (!n.is_read) {
+      startTransition(async () => {
         await markNotificationAsRead(n.id)
-      }
-      if (href) {
-        router.push(href)
-      }
-      router.refresh()
-    })
+      })
+    }
   }
 
   function handleDelete(e: React.MouseEvent) {
@@ -92,7 +89,6 @@ export function NotificationItem({ notification: n }: NotificationItemProps) {
 
     startTransition(async () => {
       await deleteNotification(n.id)
-      router.refresh()
     })
   }
 

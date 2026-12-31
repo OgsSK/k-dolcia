@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
 import Link from 'next/link'
 import { AlertCircle } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { CheckoutForm } from '@/components/checkout/checkout-form'
 
 export const metadata: Metadata = { title: 'Finaliser ma commande' }
@@ -15,9 +15,7 @@ export default async function CheckoutPage() {
   await io()
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: cart } = await supabase

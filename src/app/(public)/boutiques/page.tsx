@@ -3,7 +3,7 @@
 import type { Metadata } from 'next'
 import { io } from 'next/cache'
 import { createPublicClient } from '@/lib/supabase/public'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { StoresBrowser } from '@/components/stores/stores-browser'
 import type { StoreCardData } from '@/components/stores/store-card'
 import type { StoresFilterState } from '@/components/stores/stores-browser'
@@ -70,9 +70,7 @@ export default async function StoresPage({
 
   try {
     const auth = await createClient()
-    const {
-      data: { user },
-    } = await auth.auth.getUser()
+    const user = await getCurrentUser()
     if (user) {
       const { data: addr } = await auth
         .from('addresses')

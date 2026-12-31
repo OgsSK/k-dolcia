@@ -1,8 +1,8 @@
 // page d'accueil — HomePage
 
 import Link from 'next/link'
-import { Suspense } from 'react'
-import { io } from 'next/cache'
+import { Suspense, cache } from 'react'
+import { cacheLife, io } from 'next/cache'
 import {
   ArrowRight,
   Search,
@@ -13,7 +13,7 @@ import {
   Store as StoreIcon,
 } from 'lucide-react'
 import { createPublicClient } from '@/lib/supabase/public'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import { getCategoryTheme } from '@/lib/categories/themes'
 import { Button } from '@/components/ui/button'
@@ -91,7 +91,8 @@ function mapStoreToCard(s: any): StoreCardData {
 // ===== Sections async =====
 
 async function CategoriesScroll() {
-  await io()
+  'use cache'
+  cacheLife('minutes')
   const supabase = createPublicClient()
 
   const { data: categories, error } = await supabase
@@ -173,7 +174,8 @@ function CategoriesScrollSkeleton() {
 }
 
 async function FeaturedStores() {
-  await io()
+  'use cache'
+  cacheLife('minutes')
   const supabase = createPublicClient()
 
   const { data: stores, error } = await supabase
@@ -250,7 +252,8 @@ function FeaturedStoresSkeleton() {
 }
 
 async function NewProducts() {
-  await io()
+  'use cache'
+  cacheLife('minutes')
   const supabase = createPublicClient()
 
   const { data: products, error } = await supabase
@@ -408,23 +411,40 @@ function HowItWorks() {
   )
 }
 
-async function SellerCtaBanner() {
+const getIsSeller = cache(async () => {
   await io()
-
+  const user = await getCurrentUser()
+  if (!user) return false
   const supabaseAuth = await createClient()
-  const {
-    data: { user },
-  } = await supabaseAuth.auth.getUser()
+  const { data: seller } = await supabaseAuth
+    .from('seller_profiles')
+    .select('id')
+    .eq('user_id', user.id)
+    .maybeSingle()
+  return Boolean(seller)
+})
 
-  if (user) {
-    const { data: seller } = await supabaseAuth
-      .from('seller_profiles')
-      .select('id')
-      .eq('user_id', user.id)
-      .maybeSingle()
+async function HeroSellerCta() {
+  const isSeller = await getIsSeller()
+  return isSeller ? (
+    <Button asChild size="lg" variant="outline">
+      <Link href="/vendeur">Mon espace vendeur</Link>
+    </Button>
+  ) : (
+    <BecomeSellerButton />
+  )
+}
 
-    if (seller) return null
-  }
+function BecomeSellerButton() {
+  return (
+    <Button asChild size="lg" variant="outline">
+      <Link href="/vendeur/inscription">Devenir vendeur</Link>
+    </Button>
+  )
+}
+
+async function SellerCtaBanner() {
+  if (await getIsSeller()) return null
 
   const supabase = createPublicClient()
 
@@ -479,23 +499,7 @@ async function SellerCtaBanner() {
 
 // ===== Page =====
 
-export default async function HomePage() {
-  await io()
-
-  const supabaseAuth = await createClient()
-  const {
-    data: { user },
-  } = await supabaseAuth.auth.getUser()
-
-  let isSeller = false
-  if (user) {
-    const { data: seller } = await supabaseAuth
-      .from('seller_profiles')
-      .select('id')
-      .eq('user_id', user.id)
-      .maybeSingle()
-    isSeller = Boolean(seller)
-  }
+export default function HomePage() {
 
   return (
     <div>
@@ -524,15 +528,9 @@ export default async function HomePage() {
                 </Link>
               </Button>
 
-              {isSeller ? (
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/vendeur">Mon espace vendeur</Link>
-                </Button>
-              ) : (
-                <Button asChild size="lg" variant="outline">
-                  <Link href="/vendeur/inscription">Devenir vendeur</Link>
-                </Button>
-              )}
+              <Suspense fallback={<BecomeSellerButton />}>
+                <HeroSellerCta />
+              </Suspense>
             </div>
           </div>
 

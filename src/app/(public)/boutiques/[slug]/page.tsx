@@ -15,7 +15,7 @@ import {
   Mail,
 } from 'lucide-react'
 import { createPublicClient } from '@/lib/supabase/public'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { Badge } from '@/components/ui/badge'
 import { ProductCardData } from '@/components/products/product-card'
 import { StoreProductsSection } from '@/components/stores/store-products-section'
@@ -113,9 +113,7 @@ export default async function StoreDetailPage({
   let authSupabase: Awaited<ReturnType<typeof createClient>> | null = null
   try {
     authSupabase = await createClient()
-    const {
-      data: { user },
-    } = await authSupabase.auth.getUser()
+    const user = await getCurrentUser()
 
     if (user) {
       currentUserId = user.id
@@ -356,7 +354,7 @@ export default async function StoreDetailPage({
               <div className="absolute -top-16 -right-16 h-56 w-56 rounded-full bg-berry-200/40 blur-3xl" />
               <div className="absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-honey-200/50 blur-3xl" />
               <div className="relative flex h-full w-full items-center justify-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/70 text-berry-500 shadow-sm backdrop-blur-sm">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-berry-500 shadow-sm">
                   <StoreIcon className="h-8 w-8" strokeWidth={1.5} />
                 </div>
               </div>

@@ -149,7 +149,7 @@ export function ReportStoreDialog({
 
   // ── Modale ─────────────────────────────────────────────────────
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
       <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl border border-cream-300">
         {/* Header */}
         <div className="flex items-start justify-between p-5 border-b border-cream-300">

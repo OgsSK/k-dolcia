@@ -9,7 +9,7 @@ import {
   XCircle,
   AlertCircle,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   Card,
@@ -58,9 +58,7 @@ export default async function FinancesPage() {
   await io()
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: seller } = await supabase

@@ -9,7 +9,7 @@ import {
   Clock,
   ExternalLink,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import {
   Card,
@@ -38,9 +38,7 @@ export default async function AdminRefundsPage({
   const tab = (params.tab as Tab) || 'escalated'
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: profile } = await supabase

@@ -12,7 +12,7 @@ import {
   Store,
   TrendingUp,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import {
   Card,
   CardContent,
@@ -33,9 +33,7 @@ export default async function SellerSignupPage() {
   await io()
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
 
   if (!user) redirect('/connexion')
 

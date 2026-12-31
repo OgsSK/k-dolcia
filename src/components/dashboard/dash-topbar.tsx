@@ -31,7 +31,7 @@ export function DashTopbar({
   rightSlot,
 }: DashTopbarProps) {
   return (
-    <header className="sticky top-0 z-30 h-16 border-b border-cream-300 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
+    <header className="sticky top-0 z-30 h-16 border-b border-cream-300 bg-white">
       <div className="flex h-full items-center gap-3 px-4 lg:px-6">
         <DashMobileNav items={mobileNavItems} section={mobileNavSection} />
 

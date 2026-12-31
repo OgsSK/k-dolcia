@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
 import { Package } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { Card, CardContent } from '@/components/ui/card'
 import { OrderCard } from '@/components/seller/order-card'
 
@@ -49,9 +49,7 @@ export default async function SellerOrdersPage({
   const activeTab = TABS.find((t) => t.key === tab) ?? TABS[0]
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: seller } = await supabase

@@ -3,7 +3,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   ShoppingBag,
@@ -41,7 +40,6 @@ export function AddToCartButton({
   optionsValid = true,
   optionsHint,
 }: AddToCartButtonProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [quantity, setQuantity] = useState(1)
   const [state, setState] = useState<
@@ -106,7 +104,6 @@ export function AddToCartButton({
         }
       } else if (res && 'success' in res) {
         setState({ type: 'success', msg: 'Ajouté au panier !' })
-        router.refresh()
         setTimeout(() => setState(null), 2500)
       }
     })

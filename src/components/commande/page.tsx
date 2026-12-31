@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { CheckoutForm } from '@/components/checkout/checkout-form'
 
 export const metadata: Metadata = { title: 'Passer commande' }
@@ -11,7 +11,7 @@ export default async function CheckoutPage() {
   await io()
 
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: cart } = await supabase

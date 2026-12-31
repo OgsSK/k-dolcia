@@ -76,7 +76,7 @@ export function FavoritesList({ items, emptyText }: FavoritesListProps) {
             variant="ghost"
             onClick={() => handleRemove(it.favorite_id)}
             disabled={isPending}
-            className="absolute top-2 right-2 h-8 w-8 bg-white/90 backdrop-blur-sm text-danger-600 hover:bg-danger-50"
+            className="absolute top-2 right-2 h-8 w-8 bg-white text-danger-600 hover:bg-danger-50"
             aria-label="Retirer des favoris"
           >
             {isPending ? (

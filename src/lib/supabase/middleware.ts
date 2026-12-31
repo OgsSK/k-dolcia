@@ -6,8 +6,29 @@ const PROTECTED_PREFIXES = ['/compte', '/vendeur', '/admin', '/livreur']
 const AUTH_ROUTES = ['/connexion', '/inscription']
 const PUBLIC_EXCEPTIONS = ['/livreur/activation']
 
+function hasAuthCookie(request: NextRequest) {
+  return request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') && c.name.includes('-auth-token'))
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
+  const pathname = request.nextUrl.pathname
+
+  // Visiteur anonyme : aucun appel réseau à Supabase
+  if (!hasAuthCookie(request)) {
+    const isProtected =
+      !PUBLIC_EXCEPTIONS.some((p) => pathname.startsWith(p)) &&
+      PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))
+    if (isProtected) {
+      const url = request.nextUrl.clone()
+      url.pathname = '/connexion'
+      url.searchParams.set('redirect', pathname)
+      return NextResponse.redirect(url)
+    }
+    return supabaseResponse
+  }
 
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -30,11 +51,9 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const pathname = request.nextUrl.pathname
+  // getClaims vérifie le JWT localement (clés asymétriques) et rafraîchit la session si besoin
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims?.sub ? claimsData.claims : null
 
   // ⚠️ Ne pas rediriger les requêtes RSC (navigation <Link>).
   // Sinon cliquer sur "Connexion" quand on est déjà loggé ne fait rien :

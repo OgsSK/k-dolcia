@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { io } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { SellerReviewsManager } from '@/components/seller/seller-reviews-manager'
 
 export const metadata: Metadata = { title: 'Avis clients' }
@@ -31,9 +31,7 @@ export default async function SellerReviewsPage({
     : 'all'
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: seller } = await supabase

@@ -25,7 +25,7 @@ export function BottomNav({
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-cream-300 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 md:hidden pb-[env(safe-area-inset-bottom)]"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-cream-300 bg-white md:hidden pb-[env(safe-area-inset-bottom)]"
       aria-label="Navigation principale"
     >
       <ul className="grid grid-cols-4">

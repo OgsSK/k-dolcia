@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { StoreSettingsForm } from '@/components/seller/store-settings-form'
 import type { DeliveryZone } from '@/lib/payment/types'
 
@@ -16,9 +16,7 @@ export default async function VendeurBoutiquePage() {
   await io()
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: seller } = await supabase

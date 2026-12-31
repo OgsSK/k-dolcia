@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { io } from 'next/cache'
 import { Star } from 'lucide-react'
 import { createPublicClient } from '@/lib/supabase/public'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { ProductView } from '@/components/products/product-view'
 import { ReviewsSection, type ReviewsSortKey } from '@/components/reviews/reviews-section'
 import { JsonLd } from '@/components/seo/json-ld'
@@ -173,9 +173,7 @@ export default async function ProductPage({
 
   try {
     authSupabase = await createClient()
-    const {
-      data: { user },
-    } = await authSupabase.auth.getUser()
+    const user = await getCurrentUser()
 
     if (user) {
       currentUserId = user.id

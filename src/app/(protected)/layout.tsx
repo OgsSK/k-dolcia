@@ -1,23 +1,17 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { AutoBreadcrumbs } from '@/components/ui/auto-breadcrumbs'
+import { PageLoading } from '@/components/ui/page-loading'
 
 export const instant = false
 
-export default async function ProtectedLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+async function AccountGate({ children }: { children: React.ReactNode }) {
   await io()
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   // Vérifier si le compte a été supprimé
@@ -29,14 +23,25 @@ export default async function ProtectedLayout({
     .maybeSingle()
 
   if (profile?.deleted_at) {
+    const supabase = await createClient()
     await supabase.auth.signOut()
     redirect('/connexion?error=account_deleted')
   }
 
+  return <>{children}</>
+}
+
+export default function ProtectedLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <>
-      <AutoBreadcrumbs />
-      {children}
-    </>
+    <Suspense fallback={<PageLoading />}>
+      <AccountGate>
+        <AutoBreadcrumbs />
+        {children}
+      </AccountGate>
+    </Suspense>
   )
 }

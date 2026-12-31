@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
 import { Bell } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import {
   NotificationsList,
@@ -24,9 +24,7 @@ export default async function NotificationsPage({
   const filter = params.filter === 'unread' ? 'unread' : 'all'
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   let query = supabase

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { io } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { AdminStoreReportsManager } from '@/components/admin/admin-store-reports-manager'
 import { PurgeReportsButton } from '@/components/admin/purge-reports-button'
@@ -40,9 +40,7 @@ export default async function AdminStoreReportsPage({
     : 'pending'
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
   if (!user) redirect('/connexion')
 
   const { data: profile } = await supabase

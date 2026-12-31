@@ -19,10 +19,7 @@ import {
   clearSearchHistory,
 } from '@/lib/search/history'
 import { useDebounce } from '@/hooks/use-debounce'
-import {
-  searchSuggestionsAction,
-  type SuggestionsResult,
-} from '@/actions/search'
+import { type SuggestionsResult } from '@/actions/search'
 
 interface SearchBarProps {
   className?: string
@@ -87,7 +84,8 @@ export function SearchBar({
     let cancelled = false
     setLoading(true)
 
-    searchSuggestionsAction(debounced)
+    fetch(`/api/search/suggestions?q=${encodeURIComponent(debounced)}`)
+      .then((r) => r.json() as Promise<SuggestionsResult>)
       .then((res) => {
         if (cancelled) return
         setResults(res)

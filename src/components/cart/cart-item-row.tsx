@@ -2,8 +2,7 @@
 
 'use client'
 
-import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useOptimistic, useTransition } from 'react'
 import Link from 'next/link'
 import { Trash2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -40,27 +39,20 @@ interface Props {
 }
 
 export function CartItemRow({ item }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
+  const [quantity, setOptimisticQty] = useOptimistic(item.quantity)
 
   function changeQty(next: number) {
     startTransition(async () => {
-      const res =
-        next < 1
-          ? await removeCartItemAction(item.id)
-          : await updateCartItemQuantityAction(item.id, next)
-      if (!res || !('error' in res)) {
-        router.refresh()
-      }
+      setOptimisticQty(next)
+      if (next < 1) await removeCartItemAction(item.id)
+      else await updateCartItemQuantityAction(item.id, next)
     })
   }
 
   function remove() {
     startTransition(async () => {
-      const res = await removeCartItemAction(item.id)
-      if (!res || !('error' in res)) {
-        router.refresh()
-      }
+      await removeCartItemAction(item.id)
     })
   }
 
@@ -115,19 +107,19 @@ export function CartItemRow({ item }: Props) {
           <div className="flex items-center border border-ink-200 rounded-lg">
             <button
               type="button"
-              onClick={() => changeQty(item.quantity - 1)}
-              disabled={isPending}
+              onClick={() => changeQty(quantity - 1)}
+              disabled={quantity < 1}
               className="w-8 h-8 text-ink-900 hover:bg-cream-200 disabled:opacity-50"
             >
               −
             </button>
             <span className="w-8 text-center text-sm tabular-nums">
-              {item.quantity}
+              {quantity}
             </span>
             <button
               type="button"
-              onClick={() => changeQty(item.quantity + 1)}
-              disabled={isPending}
+              onClick={() => changeQty(quantity + 1)}
+              disabled={quantity < 1}
               className="w-8 h-8 text-ink-900 hover:bg-cream-200 disabled:opacity-50"
             >
               +
@@ -153,7 +145,7 @@ export function CartItemRow({ item }: Props) {
 
       <div className="text-right shrink-0">
         <p className="text-sm font-bold text-ink-900 tabular-nums">
-          {(item.unit_price * item.quantity).toLocaleString('fr-FR')} FCFA
+          {(item.unit_price * quantity).toLocaleString('fr-FR')} FCFA
         </p>
       </div>
     </div>

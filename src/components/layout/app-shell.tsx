@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { io } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { Header } from './header'
 import { Footer } from './footer'
 import { BottomNav } from '@/components/ui/bottom-nav'
@@ -10,9 +10,7 @@ async function AppShellChrome() {
   await io()
 
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
 
   let profile = null
   let cartCount = 0

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { io } from 'next/cache'
 import { Mail, Phone, MessageCircle, Clock, LogIn } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ContactForm } from '@/components/legal/contact-form'
 import { getContactInfo, deriveContactLinks } from '@/lib/settings/contact'
@@ -21,7 +21,7 @@ export default async function ContactPage() {
     createClient(),
     getContactInfo(),
   ])
-  const { data: { user } } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
 
   const waLinks = deriveContactLinks(contact.whatsapp)
   const phoneLinks = deriveContactLinks(contact.phone)
