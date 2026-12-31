@@ -1,4 +1,5 @@
 import { SuspensionBanner } from '@/components/vendeur/suspension-banner'
+import { NewOrderAlarm } from '@/components/seller/new-order-alarm'
 
 export default function VendeurLayout({
   children,
@@ -8,6 +9,7 @@ export default function VendeurLayout({
   return (
     <>
       <SuspensionBanner />
+      <NewOrderAlarm />
       {children}
     </>
   )

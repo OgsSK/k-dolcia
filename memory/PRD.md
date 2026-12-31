@@ -42,6 +42,12 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - Web push: web-push lib, tables push_subscriptions + app_secrets (VAPID auto-generated, stored in DB), /api/push (GET key, POST subscribe ?test=1, DELETE). Every createNotification also sends a push (after()). Emails skipped when user has push unless type in ESSENTIAL_EMAIL_TYPES (lib/email/notify.ts)
 - SW v4: push + notificationclick. InstallPrompt = nudge (push first, then install; snooze 3/7 days), PwaSetupCard in /compte/notifications, /vendeur, /livreur (always retrievable)
 
+## Dec 2026 — Push reminders, preferences, order alarm
+- Migration 20261231_push_reminders.sql APPLIED: pg_cron job kd-order-reminders (*/5) -> net.http_post to https://kdolcia.actoos.com and preview /api/cron/order-reminders with Bearer app_secrets.cron_token; orders.seller_reminder_count/seller_reminded_at; notification_preferences table
+- /api/cron/order-reminders: seller push at 10 min, seller+admins at 30 min (atomic lock)
+- Push categories (lib/push-categories.ts) + UI PushPreferences in /compte/notifications; urgent types => long vibration + requireInteraction
+- NewOrderAlarm (vendeur layout): polls /api/seller/pending-orders every 20s, WebAudio chime while orders wait, mute toggle
+
 ## Backlog
 - P2: admin-refund-actions & delete-account still use router.refresh()
 
@@ -49,4 +55,4 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - P2: admin breadcrumb strip above admin header
 - P2: 'En retard' tab counts manual hides with 0 due
 
-- P1: time-based push reminders (seller pending orders, driver pending pickups) need a more frequent cron than daily
+- P2: driver pickup reminders via same pg_cron endpoint

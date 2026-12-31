@@ -1,4 +1,4 @@
-const CACHE = 'kdolcia-v4'
+const CACHE = 'kdolcia-v5'
 const PAGES = 'kdolcia-pages-v1'
 const IMAGES = 'kdolcia-images-v1'
 const KEEP = [CACHE, PAGES, IMAGES]
@@ -143,7 +143,9 @@ self.addEventListener('push', (event) => {
       tag: data.tag || undefined,
       renotify: Boolean(data.tag),
       data: { url: data.url || '/' },
-      vibrate: [120, 60, 120],
+      // Alerte forte (nouvelle commande, relance) : vibration longue et reste affichée
+      requireInteraction: Boolean(data.urgent),
+      vibrate: data.urgent ? [400, 150, 400, 150, 800, 150, 400] : [120, 60, 120],
     })
   )
 })

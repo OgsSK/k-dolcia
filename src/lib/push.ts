@@ -1,6 +1,7 @@
 import 'server-only'
 import webpush from 'web-push'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { categoryForType, isUrgentType } from '@/lib/push-categories'
 
 interface VapidKeys {
   publicKey: string
@@ -30,15 +31,23 @@ export interface PushPayload {
   body: string
   url?: string
   tag?: string
+  type?: string
+  urgent?: boolean
 }
 
 export async function sendPushToUser(userId: string, payload: PushPayload) {
   const admin = createAdminClient()
-  const { data: subs } = await admin
-    .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth')
-    .eq('user_id', userId)
+  const category = payload.type ? categoryForType(payload.type) : null
+  const [{ data: subs }, { data: prefs }] = await Promise.all([
+    admin.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId),
+    category
+      ? admin.from('notification_preferences').select(category).eq('user_id', userId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
   if (!subs?.length) return 0
+  // Catégorie coupée par l'utilisateur
+  if (category && prefs && (prefs as any)[category] === false) return 0
+  if (payload.type && isUrgentType(payload.type)) payload = { ...payload, urgent: true }
 
   const keys = await getVapidKeys()
   const options = {

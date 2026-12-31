@@ -1,3 +1,4 @@
+import { PushPreferences } from '@/components/pwa/push-preferences'
 import { PwaSetupCard } from '@/components/pwa/pwa-setup-card'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -76,8 +77,9 @@ export default async function NotificationsPage({
       </div>
 
       {/* Tabs */}
-      <div className="mb-6">
+      <div className="mb-6 space-y-3">
         <PwaSetupCard />
+        <PushPreferences />
       </div>
 
       <div className="mb-6 flex items-center gap-1 border-b border-cream-300">

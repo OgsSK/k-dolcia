@@ -42,6 +42,7 @@ export async function createNotification({
       body,
       url: typeof data?.href === 'string' ? data.href : '/compte/notifications',
       tag: type,
+      type,
     }).catch((e) => console.error('[notifications] push failed:', e))
   try {
     after(push)

@@ -748,6 +748,8 @@ export type Database = {
       }
       orders: {
         Row: {
+          seller_reminder_count: number
+          seller_reminded_at: string | null
           accepted_at: string | null
           awaiting_payment_since: string | null
           cancelled_at: string | null
@@ -807,6 +809,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          seller_reminder_count?: number
+          seller_reminded_at?: string | null
           accepted_at?: string | null
           awaiting_payment_since?: string | null
           cancelled_at?: string | null
@@ -865,6 +869,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          seller_reminder_count?: number
+          seller_reminded_at?: string | null
           accepted_at?: string | null
           awaiting_payment_since?: string | null
           cancelled_at?: string | null
@@ -2589,6 +2595,12 @@ export type Database = {
         Row: { key: string; value: Json; created_at: string }
         Insert: { key: string; value: Json; created_at?: string }
         Update: { key?: string; value?: Json; created_at?: string }
+        Relationships: []
+      }
+      notification_preferences: {
+        Row: { user_id: string; push_orders: boolean; push_delivery: boolean; push_payments: boolean; push_reminders: boolean; push_promos: boolean; updated_at: string }
+        Insert: { user_id: string; push_orders?: boolean; push_delivery?: boolean; push_payments?: boolean; push_reminders?: boolean; push_promos?: boolean; updated_at?: string }
+        Update: { user_id?: string; push_orders?: boolean; push_delivery?: boolean; push_payments?: boolean; push_reminders?: boolean; push_promos?: boolean; updated_at?: string }
         Relationships: []
       }
     }
