@@ -82,7 +82,12 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "K'Dolcia",
-    statusBarStyle: 'black-translucent',
+    // ✅ 'default' au lieu de 'black-translucent' :
+    //    iOS réserve lui-même la hauteur de la barre de statut (pas de flou
+    //    translucide, pas de grand vide blanc au-dessus du header).
+    //    env(safe-area-inset-top) vaut alors 0 en standalone → le padding
+    //    pt-[env(safe-area-inset-top)] sur header/topbar devient neutre.
+    statusBarStyle: 'default',
   },
 
   formatDetection: {
@@ -97,6 +102,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
+  // ✅ Conservé pour la barre du bas (home indicator) sur iPhone.
+  //    Avec statusBarStyle:'default', le haut est géré par iOS.
   viewportFit: 'cover',
 }
 
