@@ -31,7 +31,8 @@ const securityHeaders = [
       `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"} https://challenges.cloudflare.com`,
       'frame-src https://challenges.cloudflare.com',
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in",
+      // ✅ Ajout de images.unsplash.com pour les photos produits de seed
+      "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://images.unsplash.com",
       "font-src 'self' data:",
       "connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co wss://*.supabase.in",
       frameAncestors,
@@ -70,6 +71,12 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: '*.supabase.co',
         pathname: '/storage/v1/object/public/**',
+      },
+      // ✅ Autorise les images Unsplash (photos produits de seed)
+      {
+        protocol: 'https',
+        hostname: 'images.unsplash.com',
+        pathname: '/**',
       },
     ],
     formats: ['image/webp'],
