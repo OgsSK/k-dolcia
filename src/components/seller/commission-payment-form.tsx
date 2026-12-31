@@ -12,6 +12,7 @@ import {
   type CommissionPaymentState,
 } from '@/actions/commission-payments'
 import { COMMISSION_PAYMENT } from '@/lib/commission/config'
+import { CommissionProofUploader } from './commission-proof-uploader'
 
 const METHODS = [
   { value: 'orange_money', label: 'Orange Money' },
@@ -164,6 +165,8 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
             data-testid="commission-reference-input"
           />
         </div>
+
+        <CommissionProofUploader />
 
         <div className="space-y-1.5">
           <Label htmlFor="notes">Message (optionnel)</Label>

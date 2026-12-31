@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { FaqAccordion } from '@/components/legal/faq-accordion'
+import { formatRate, getPublicCommissionRate } from '@/lib/commission/public-rate'
 
 export const metadata: Metadata = {
   title: 'FAQ vendeur',
   description: "Questions fréquentes pour les vendeurs sur K'Dolcia",
 }
 
-const FAQ_ITEMS = [
+const faqItems = (rate: string) => [
   {
     question: "Comment devenir vendeur sur K'Dolcia ?",
     answer:
@@ -26,7 +27,7 @@ const FAQ_ITEMS = [
   {
     question: "Quelle est la commission K'Dolcia ?",
     answer:
-      "La commission est de 10 % du sous-total des commandes livrées par défaut. Une offre de lancement à 5 % peut s'appliquer aux nouveaux vendeurs. Le taux applicable est affiché dans votre espace vendeur et dans chaque détail de commande. Les commandes annulées ou remboursées ne sont pas facturées.",
+      `La commission standard est de ${rate} du montant des produits des commandes livrées (hors frais de livraison). Certaines boutiques peuvent bénéficier d'un taux réduit ou d'une exonération. Le taux applicable est affiché dans votre espace vendeur et dans chaque détail de commande. Les commandes annulées ou remboursées ne sont pas facturées.`,
   },
   {
     question: 'Comment fonctionne le paiement mobile sur K\'Dolcia ?',
@@ -75,7 +76,8 @@ const FAQ_ITEMS = [
   },
 ]
 
-export default function FAQVendeurPage() {
+export default async function FAQVendeurPage() {
+  const rate = formatRate(await getPublicCommissionRate())
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 lg:px-8 lg:py-14">
       <div className="mb-8">
@@ -91,7 +93,7 @@ export default function FAQVendeurPage() {
         </p>
       </div>
 
-      <FaqAccordion items={FAQ_ITEMS} />
+      <FaqAccordion items={faqItems(rate)} />
 
       <div className="mt-10 text-sm text-ink-500">
         <p>

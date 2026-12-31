@@ -64,8 +64,9 @@ export function AdminSettingsForm({
           onChange={(e) => setValue(e.target.value)}
         />
         <p className="text-xs text-ink-400">
-          Appliqué par défaut aux nouveaux vendeurs. Peut être surchargé
-          individuellement dans la table commission_settings.
+          S&apos;applique à toutes les boutiques sans taux personnalisé : nouvelles
+          commandes et commandes pas encore livrées. Les textes du site sont mis
+          à jour automatiquement. Taux par boutique : Commissions › Boutiques.
         </p>
       </div>
 

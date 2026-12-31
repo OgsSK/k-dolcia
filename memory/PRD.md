@@ -30,6 +30,13 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - Refund commission = prorata on products amount (not delivery fee); cron requires CRON_SECRET (or vercel-cron UA)
 - Supabase region: eu-central-2 (Zurich). Hosting: Vercel
 
+## Dec 2026 — Commission v3
+- Migration 20261231_commission_v3.sql APPLIED: stores.commission_rate (per-store override), commission_payments.proof_path, private bucket commission-proofs (owner/admin read)
+- Rate priority: exempt(0) > store rate > dated seller commission_settings > platform default (Admin > Paramètres). Changing default or store rate recomputes undelivered orders
+- Public texts (FAQ/CGV/inscription) read rate via getPublicCommissionRate ('use cache' tag commission-rate, updateTag on change)
+- Seller: SMS screenshot upload; monthly printable statement /vendeur/finances/releve/YYYY-MM (window.print -> PDF)
+- Admin: per-store rate input in Commissions > Boutiques; signed links to proofs
+
 ## Backlog
 - P2: admin-refund-actions & delete-account still use router.refresh()
 

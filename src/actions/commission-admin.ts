@@ -74,3 +74,47 @@ export async function setSellerVisibilityAction(
   revalidatePath('/', 'layout')
   return { success: true }
 }
+
+export async function setStoreCommissionRateAction(
+  storeId: string,
+  rate: number | null
+): Promise<CommissionAdminState> {
+  refresh()
+  const ctx = await requireAdmin()
+  if ('error' in ctx) return { error: ctx.error }
+  if (rate !== null && (!Number.isFinite(rate) || rate < 0 || rate > 100)) {
+    return { error: 'Taux invalide (entre 0 et 100)' }
+  }
+
+  const admin = createAdminClient()
+  const { data: store, error } = await admin
+    .from('stores')
+    .update({ commission_rate: rate })
+    .eq('id', storeId)
+    .select('id, name, commission_exempt, seller_profiles ( user_id )')
+    .single()
+  if (error || !store) return { error: 'Boutique introuvable' }
+
+  const updated = await recomputeOpenOrdersCommission(storeId)
+
+  const userId = (store as any).seller_profiles?.user_id
+  if (userId && !store.commission_exempt) {
+    await notifyAndEmail({
+      userId,
+      type: 'commission_rate_changed',
+      title: 'Votre taux de commission a changé',
+      body:
+        rate === null
+          ? `${store.name} revient au taux standard de K'Dolcia.`
+          : `Nouveau taux pour ${store.name} : ${rate.toLocaleString('fr-FR')} %.`,
+      data: { href: '/vendeur/finances' },
+    }).catch((e) => console.error('[commission] notify rate failed:', e))
+  }
+
+  revalidatePath('/admin/commissions')
+  revalidatePath('/vendeur/finances')
+  return {
+    success: true,
+    message: `Taux enregistré · ${updated} commande${updated > 1 ? 's' : ''} en cours recalculée${updated > 1 ? 's' : ''}`,
+  }
+}

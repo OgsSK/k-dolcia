@@ -7,43 +7,47 @@ export interface CommissionRate {
   isPromo: boolean
 }
 
-export async function getCommissionRate(
-  sellerId: string,
-  storeExempt: boolean
-): Promise<CommissionRate> {
-  if (storeExempt) return { rate: 0, isPromo: true }
-
+// Taux par défaut de la plateforme (réglé dans Admin > Paramètres)
+export async function getDefaultCommissionRate(): Promise<number> {
   const admin = createAdminClient()
-  const { data: settings } = await admin
-    .from('commission_settings')
-    .select('rate, is_promotional, seller_id, starts_at, ends_at')
-    .eq('is_active', true)
-
-  const now = new Date()
-  const active = (settings ?? []).filter((s: any) => {
-    if (s.starts_at && new Date(s.starts_at) > now) return false
-    if (s.ends_at && new Date(s.ends_at) < now) return false
-    return true
-  })
-
-  const sellerSpecific = active.find((s: any) => s.seller_id === sellerId)
-  if (sellerSpecific) {
-    return { rate: Number(sellerSpecific.rate), isPromo: !!sellerSpecific.is_promotional }
-  }
-
-  const global = active.find((s: any) => s.seller_id === null)
-  if (global) return { rate: Number(global.rate), isPromo: !!global.is_promotional }
-
   const { data: ps } = await admin
     .from('platform_settings')
     .select('value')
     .eq('key', 'default_commission_rate')
     .maybeSingle()
+  const r = Number((ps?.value as { rate?: unknown } | null)?.rate)
+  return Number.isFinite(r) ? r : 10
+}
 
-  const r = (ps?.value as { rate?: unknown } | null)?.rate
-  if (typeof r === 'number') return { rate: r, isPromo: false }
+// Priorité : boutique gratuite > taux de la boutique > offre vendeur datée > taux par défaut
+export async function getCommissionRate(
+  sellerId: string,
+  storeExempt: boolean,
+  storeRate: number | null = null
+): Promise<CommissionRate> {
+  if (storeExempt) return { rate: 0, isPromo: true }
+  if (storeRate !== null && storeRate !== undefined) {
+    return { rate: Number(storeRate), isPromo: false }
+  }
 
-  return { rate: 10, isPromo: false }
+  const admin = createAdminClient()
+  const { data: settings } = await admin
+    .from('commission_settings')
+    .select('rate, is_promotional, starts_at, ends_at')
+    .eq('is_active', true)
+    .eq('seller_id', sellerId)
+
+  const now = new Date()
+  const sellerSpecific = (settings ?? []).find((s: any) => {
+    if (s.starts_at && new Date(s.starts_at) > now) return false
+    if (s.ends_at && new Date(s.ends_at) < now) return false
+    return true
+  })
+  if (sellerSpecific) {
+    return { rate: Number(sellerSpecific.rate), isPromo: !!sellerSpecific.is_promotional }
+  }
+
+  return { rate: await getDefaultCommissionRate(), isPromo: false }
 }
 
 export function computeCommission(base: number, rate: number) {
@@ -56,12 +60,16 @@ export async function recomputeOpenOrdersCommission(storeId: string) {
   const admin = createAdminClient()
   const { data: store } = await admin
     .from('stores')
-    .select('seller_id, commission_exempt')
+    .select('seller_id, commission_exempt, commission_rate')
     .eq('id', storeId)
     .single()
   if (!store) return 0
 
-  const rate = await getCommissionRate(store.seller_id, store.commission_exempt)
+  const rate = await getCommissionRate(
+    store.seller_id,
+    store.commission_exempt,
+    store.commission_rate
+  )
 
   const { data: orders } = await admin
     .from('orders')
@@ -90,4 +98,12 @@ export async function recomputeOpenOrdersCommission(storeId: string) {
       .eq('order_id', o.id)
   }
   return orders?.length ?? 0
+}
+
+export async function recomputeAllOpenOrdersCommission() {
+  const admin = createAdminClient()
+  const { data: stores } = await admin.from('stores').select('id')
+  let n = 0
+  for (const s of stores ?? []) n += await recomputeOpenOrdersCommission(s.id)
+  return n
 }

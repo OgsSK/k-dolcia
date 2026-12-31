@@ -2,7 +2,9 @@
 
 'use server'
 
-import { refresh, revalidatePath } from 'next/cache'
+import { refresh, revalidatePath, updateTag } from 'next/cache'
+import { COMMISSION_RATE_TAG } from '@/lib/commission/public-rate'
+import { recomputeAllOpenOrdersCommission } from '@/lib/commission/rate'
 import { createClient } from '@/lib/supabase/server'
 
 export type AdminSettingsState =
@@ -51,6 +53,12 @@ export async function updateSettingAction(
 ): Promise<AdminSettingsState> {
   refresh()
   if (!key) return { error: 'Clé requise' }
+  if (key === 'default_commission_rate') {
+    const r = Number((value as { rate?: unknown } | null)?.rate)
+    if (!Number.isFinite(r) || r < 0 || r > 100) {
+      return { error: 'Taux invalide (entre 0 et 100)' }
+    }
+  }
 
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
@@ -71,6 +79,12 @@ export async function updateSettingAction(
   if (error) {
     console.error('[admin-settings] upsert failed:', error)
     return { error: 'Erreur lors de la mise à jour' }
+  }
+
+  // Nouveau taux : appliqué aussi aux commandes pas encore livrées
+  if (key === 'default_commission_rate') {
+    await recomputeAllOpenOrdersCommission()
+    updateTag(COMMISSION_RATE_TAG)
   }
 
   // Admin — la page qui édite les réglages

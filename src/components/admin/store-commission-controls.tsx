@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import {
   setSellerVisibilityAction,
   setStoreCommissionExemptAction,
+  setStoreCommissionRateAction,
 } from '@/actions/commission-admin'
 
 interface Props {
@@ -14,9 +15,12 @@ interface Props {
   storeName: string
   exempt: boolean
   hidden: boolean
+  rate: number | null
+  defaultRate: number
 }
 
-export function StoreCommissionControls({ storeId, sellerId, storeName, exempt, hidden }: Props) {
+export function StoreCommissionControls({ storeId, sellerId, storeName, exempt, hidden, rate, defaultRate }: Props) {
+  const [rateInput, setRateInput] = useState(rate === null ? '' : String(rate))
   const [isPending, startTransition] = useTransition()
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -50,8 +54,52 @@ export function StoreCommissionControls({ storeId, sellerId, storeName, exempt, 
     run(() => setSellerVisibilityAction(sellerId, hidden))
   }
 
+  const saveRate = (value: number | null) => run(() => setStoreCommissionRateAction(storeId, value))
+
   return (
     <div className="flex flex-col items-stretch gap-1.5 sm:items-end">
+      {!exempt && (
+        <div className="flex items-center gap-1.5">
+          <label htmlFor={`rate-${storeId}`} className="text-xs text-ink-500">Taux</label>
+          <input
+            id={`rate-${storeId}`}
+            type="number"
+            min={0}
+            max={100}
+            step={0.5}
+            inputMode="decimal"
+            value={rateInput}
+            placeholder={`${defaultRate} (défaut)`}
+            onChange={(e) => setRateInput(e.target.value)}
+            data-testid={`store-rate-input-${storeId}`}
+            className="h-8 w-28 rounded-md border border-cream-300 bg-white px-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-berry-500"
+          />
+          <span className="text-xs text-ink-500">%</span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isPending || rateInput === '' || Number(rateInput) === rate}
+            onClick={() => saveRate(Number(rateInput))}
+            data-testid={`store-rate-save-${storeId}`}
+          >
+            Enregistrer
+          </Button>
+          {rate !== null && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={isPending}
+              onClick={() => {
+                setRateInput('')
+                saveRate(null)
+              }}
+              data-testid={`store-rate-reset-${storeId}`}
+            >
+              Par défaut
+            </Button>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
         <Button
           size="sm"

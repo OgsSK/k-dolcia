@@ -36,6 +36,7 @@ const schema = z.object({
     .trim()
     .regex(/^[+\d][\d\s]{6,19}$/, 'Numéro utilisé pour payer invalide'),
   notes: z.string().max(500).optional().or(z.literal('')),
+  proof_path: z.string().max(300).optional().or(z.literal('')),
 })
 
 export async function submitCommissionPaymentFormAction(
@@ -49,6 +50,7 @@ export async function submitCommissionPaymentFormAction(
     payer_name: String(formData.get('payer_name') ?? ''),
     payer_phone: String(formData.get('payer_phone') ?? ''),
     notes: String(formData.get('notes') ?? ''),
+    proof_path: String(formData.get('proof_path') ?? ''),
   })
 
   if (!parsed.success) {
@@ -90,6 +92,10 @@ export async function submitCommissionPaymentFormAction(
     reference: parsed.data.reference,
     payer_name: parsed.data.payer_name,
     payer_phone: parsed.data.payer_phone,
+    // La capture doit être dans le dossier du vendeur connecté
+    proof_path: parsed.data.proof_path?.startsWith(`${user.id}/`)
+      ? parsed.data.proof_path
+      : null,
     notes: parsed.data.notes?.trim() || null,
     status: 'pending',
     created_by: user.id,

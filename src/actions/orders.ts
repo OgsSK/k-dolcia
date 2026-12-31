@@ -47,7 +47,7 @@ export async function createOrderAction(
         is_active, is_open, moderation_status,
         accepts_pickup, accepts_delivery,
         accepts_cash_on_delivery, accepts_online_payment,
-        mobile_money_number, commission_exempt, commission_suspended_at
+        mobile_money_number, commission_exempt, commission_rate, commission_suspended_at
       )
     `
     )
@@ -294,7 +294,8 @@ export async function createOrderAction(
   // Commission
   const commission = await getCommissionRate(
     store.seller_id,
-    Boolean(store.commission_exempt)
+    Boolean(store.commission_exempt),
+    store.commission_rate ?? null
   )
   const commissionBase = subtotal - discountAmount
   const { amount: commissionAmount, sellerNet } = computeCommission(

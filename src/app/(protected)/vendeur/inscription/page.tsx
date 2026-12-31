@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { getPublicCommissionRate } from '@/lib/commission/public-rate'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
@@ -46,22 +47,7 @@ export default async function SellerSignupPage() {
 
   if (seller) redirect('/vendeur')
 
-  // Commission par défaut (optionnel — affichée si dispo)
-  let commissionRate: number | null = null
-  try {
-    const { data: setting } = await supabase
-      .from('platform_settings')
-      .select('value')
-      .eq('key', 'default_commission_rate')
-      .maybeSingle()
-
-    if (setting?.value && typeof setting.value === 'object') {
-      const r = (setting.value as { rate?: unknown }).rate
-      if (typeof r === 'number') commissionRate = r
-    }
-  } catch {
-    // silencieux : si la table/policy n'est pas dispo on n'affiche juste pas la ligne
-  }
+  const commissionRate: number | null = await getPublicCommissionRate()
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8 lg:py-12">

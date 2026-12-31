@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
-import { CheckCircle2, Clock, XCircle, AlertCircle, Receipt, CalendarDays, Percent } from 'lucide-react'
+import { CheckCircle2, Clock, XCircle, AlertCircle, Receipt, CalendarDays, Percent, FileText, Paperclip } from 'lucide-react'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,7 +11,8 @@ import { CommissionPaymentForm } from '@/components/seller/commission-payment-fo
 import { CommissionStatusBanner } from '@/components/seller/commission-status-banner'
 import { getSellerCommissionStatus } from '@/lib/seller/balance'
 import { getCommissionRate } from '@/lib/commission/rate'
-import { COMMISSION_RULES, fcfa, formatDay, monthStart, nextMonthStart } from '@/lib/commission/config'
+import { COMMISSION_RULES, fcfa, formatDay, monthStart, nextMonthStart, periodKey, periodLabel } from '@/lib/commission/config'
+import Link from 'next/link'
 
 export const metadata: Metadata = { title: 'Finances' }
 export const instant = false
@@ -89,10 +90,10 @@ export default async function FinancesPage() {
 
   const [status, { data: storesRaw }, { data: paymentsRaw }] = await Promise.all([
     getSellerCommissionStatus(seller.id),
-    admin.from('stores').select('id, commission_exempt').eq('seller_id', seller.id),
+    admin.from('stores').select('id, commission_exempt, commission_rate').eq('seller_id', seller.id),
     admin
       .from('commission_payments')
-      .select('id, amount, method, reference, payer_name, payer_phone, notes, status, rejection_reason, created_at')
+      .select('id, amount, method, reference, payer_name, payer_phone, proof_path, notes, status, rejection_reason, created_at')
       .eq('seller_id', seller.id)
       .order('created_at', { ascending: false }),
   ])
@@ -100,7 +101,7 @@ export default async function FinancesPage() {
   const storeIds = (storesRaw ?? []).map((s) => s.id)
   const exempt = status.exempt
   const [rate, { data: ordersRaw }] = await Promise.all([
-    getCommissionRate(seller.id, exempt),
+    getCommissionRate(seller.id, exempt, storesRaw?.[0]?.commission_rate ?? null),
     storeIds.length
       ? admin
           .from('orders')
@@ -128,6 +129,10 @@ export default async function FinancesPage() {
   })
 
   const payAmount = status.due_now > 0 ? status.due_now : status.balance_due
+  const months = [...new Set([periodKey(now), ...orders.map((o) => periodKey(o.doneAt))])]
+    .sort()
+    .reverse()
+    .slice(0, 12)
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8 space-y-6">
@@ -241,6 +246,31 @@ export default async function FinancesPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <FileText className="h-4 w-4 text-berry-600" />
+            Mes relevés mensuels
+          </CardTitle>
+          <CardDescription>À télécharger en PDF ou à imprimer</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-2" data-testid="finances-statements-list">
+            {months.map((k) => (
+              <Link
+                key={k}
+                href={`/vendeur/finances/releve/${k}`}
+                data-testid={`finances-statement-link-${k}`}
+                className="rounded-full border border-cream-300 bg-white px-3 py-1.5 text-sm capitalize text-ink-700 transition-colors hover:border-berry-300 hover:text-berry-700"
+              >
+                {periodLabel(k)}
+                {k === periodKey(now) && ' (en cours)'}
+              </Link>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">Mes paiements</CardTitle>
         </CardHeader>
         <CardContent>
@@ -260,6 +290,11 @@ export default async function FinancesPage() {
                       <p className="text-xs text-ink-500 mt-0.5">
                         {methodLabels[p.method] ?? p.method} · réf. {p.reference} ·{' '}
                         {new Date(p.created_at).toLocaleDateString('fr-FR')}
+                        {p.proof_path && (
+                          <span className="ml-1 inline-flex items-center gap-0.5">
+                            · <Paperclip className="h-3 w-3" /> capture jointe
+                          </span>
+                        )}
                       </p>
                       {p.status === 'rejected' && p.rejection_reason && (
                         <p className="text-xs text-danger-600 mt-0.5">Motif : {p.rejection_reason}</p>

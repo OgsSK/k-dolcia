@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { formatRate, getPublicCommissionRate } from '@/lib/commission/public-rate'
 import Link from 'next/link'
 import { LegalLayout } from '@/components/legal/legal-layout'
 
@@ -21,7 +22,8 @@ const TOC = [
   { id: 'droit', label: '10. Droit applicable' },
 ]
 
-export default function CGVVendeurPage() {
+export default async function CGVVendeurPage() {
+  const rate = formatRate(await getPublicCommissionRate())
   return (
     <LegalLayout
       title="Conditions générales vendeur"
@@ -86,7 +88,8 @@ export default function CGVVendeurPage() {
       <h2 id="commission">5. Commission</h2>
       <p>
         Une commission est due sur chaque commande livrée, calculée sur le
-        montant des produits (hors frais de livraison). Le taux est figé au
+        montant des produits (hors frais de livraison). Le taux standard est
+        de {rate}, sauf taux particulier accordé à une boutique. Il est figé au
         moment de la commande et affiché dans l&apos;espace vendeur. Une
         commande annulée, refusée ou remboursée n&apos;est pas facturée ; un
         remboursement partiel annule la commission au prorata.

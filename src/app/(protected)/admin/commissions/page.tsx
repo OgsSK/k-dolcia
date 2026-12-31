@@ -11,6 +11,7 @@ import { CommissionPaymentRow } from '@/components/admin/commission-payment-row'
 import { StoreCommissionControls } from '@/components/admin/store-commission-controls'
 import { getSellerCommissionStatus, type SellerCommissionStatus } from '@/lib/seller/balance'
 import { COMMISSION_RULES, fcfa, formatDay } from '@/lib/commission/config'
+import { getDefaultCommissionRate } from '@/lib/commission/rate'
 
 export const metadata: Metadata = { title: 'Commissions — Admin' }
 export const instant = false
@@ -18,7 +19,7 @@ export const instant = false
 type Tab = 'pending' | 'overdue' | 'stores' | 'history'
 
 const PAYMENT_FIELDS = `
-  id, amount, method, reference, payer_name, payer_phone, notes, status,
+  id, amount, method, reference, payer_name, payer_phone, proof_path, notes, status,
   confirmed_at, rejection_reason, created_at,
   seller_profiles ( business_name )
 `
@@ -43,10 +44,11 @@ interface Row {
   sellerName: string
   exempt: boolean
   exemptNote: string | null
+  rate: number | null
   status: SellerCommissionStatus
 }
 
-function StoreRow({ r }: { r: Row }) {
+function StoreRow({ r, defaultRate }: { r: Row; defaultRate: number }) {
   const badge = STATE_BADGE[r.status.state]
   return (
     <Card className={r.status.state === 'overdue' || r.status.state === 'suspended' ? 'border-danger-200' : ''}>
@@ -60,6 +62,11 @@ function StoreRow({ r }: { r: Row }) {
               <Badge variant={badge.variant} className="text-[10px]">{badge.label}</Badge>
               {r.exempt && r.status.state !== 'exempt' && (
                 <Badge variant="honey" className="text-[10px]">Gratuite</Badge>
+              )}
+              {!r.exempt && (
+                <Badge variant={r.rate === null ? 'neutral' : 'info'} className="text-[10px]">
+                  {r.rate === null ? `${defaultRate} % (standard)` : `${r.rate} % (personnalisé)`}
+                </Badge>
               )}
               {r.status.is_pending && <Badge variant="warning" className="text-[10px]">Paiement à valider</Badge>}
             </div>
@@ -82,6 +89,8 @@ function StoreRow({ r }: { r: Row }) {
             storeName={r.storeName}
             exempt={r.exempt}
             hidden={r.status.suspended}
+            rate={r.rate}
+            defaultRate={defaultRate}
           />
         </div>
       </CardContent>
@@ -129,11 +138,12 @@ export default async function AdminCommissionsPage({
       .limit(100),
     admin
       .from('stores')
-      .select('id, name, slug, seller_id, commission_exempt, commission_exempt_note, seller_profiles!inner ( business_name, status )')
+      .select('id, name, slug, seller_id, commission_exempt, commission_exempt_note, commission_rate, seller_profiles!inner ( business_name, status )')
       .eq('seller_profiles.status', 'approved')
       .order('name'),
   ])
 
+  const defaultRate = await getDefaultCommissionRate()
   const sellerIds = [...new Set((storesRaw ?? []).map((s: any) => s.seller_id))]
   const statuses = new Map(
     await Promise.all(sellerIds.map(async (id) => [id, await getSellerCommissionStatus(id)] as const))
@@ -147,12 +157,23 @@ export default async function AdminCommissionsPage({
     sellerName: s.seller_profiles?.business_name ?? '',
     exempt: s.commission_exempt,
     exemptNote: s.commission_exempt_note,
+    rate: s.commission_rate === null ? null : Number(s.commission_rate),
     status: statuses.get(s.seller_id)!,
   }))
 
   const overdueRows = rows.filter((r) => r.status.state === 'overdue' || r.status.state === 'suspended')
-  const pending = flatten(pendingRaw ?? [])
-  const history = flatten(historyRaw ?? [])
+  // Liens temporaires (1 h) vers les captures privées
+  const proofPaths = [...(pendingRaw ?? []), ...(historyRaw ?? [])]
+    .map((p: any) => p.proof_path)
+    .filter(Boolean) as string[]
+  const signed = proofPaths.length
+    ? (await admin.storage.from('commission-proofs').createSignedUrls(proofPaths, 3600)).data ?? []
+    : []
+  const proofUrl = new Map(signed.map((x) => [x.path, x.signedUrl]))
+  const withProof = (list: any[]) =>
+    flatten(list).map((p) => ({ ...p, proof_url: p.proof_path ? proofUrl.get(p.proof_path) ?? null : null }))
+  const pending = withProof(pendingRaw ?? [])
+  const history = withProof(historyRaw ?? [])
   const exemptCount = rows.filter((r) => r.exempt).length
   const dueTotal = rows.reduce((s, r) => s + r.status.due_now, 0)
   const currentTotal = rows.reduce((s, r) => s + r.status.current_month, 0)
@@ -224,7 +245,7 @@ export default async function AdminCommissionsPage({
         (overdueRows.length === 0 ? (
           <Empty icon={<CheckCircle2 className="h-10 w-10 text-success-500" />} title="Aucune boutique en retard" />
         ) : (
-          <div className="space-y-2">{overdueRows.map((r) => <StoreRow key={r.storeId} r={r} />)}</div>
+          <div className="space-y-2">{overdueRows.map((r) => <StoreRow key={r.storeId} r={r} defaultRate={defaultRate} />)}</div>
         ))}
 
       {tab === 'stores' && (
@@ -234,7 +255,7 @@ export default async function AdminCommissionsPage({
             pas encore livrées. « Masquer » cache la boutique aux clients ; elle réapparaît dès qu&apos;un paiement
             solde la dette.
           </p>
-          {rows.map((r) => <StoreRow key={r.storeId} r={r} />)}
+          {rows.map((r) => <StoreRow key={r.storeId} r={r} defaultRate={defaultRate} />)}
         </div>
       )}
 

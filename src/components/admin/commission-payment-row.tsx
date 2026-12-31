@@ -49,6 +49,7 @@ interface Props {
     reference: string
     payer_name?: string | null
     payer_phone?: string | null
+    proof_url?: string | null
     notes: string | null
     status: string
     rejection_reason: string | null
@@ -121,6 +122,21 @@ export function CommissionPaymentRow({ payment }: Props) {
               Envoyé par {payment.payer_name ?? '—'}
               {payment.payer_phone && ` · ${payment.payer_phone}`}
             </p>
+          )}
+          {payment.proof_url ? (
+            <a
+              href={payment.proof_url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-berry-700 hover:underline"
+              data-testid="commission-proof-link"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={payment.proof_url} alt="Capture du paiement" className="h-14 w-14 rounded-md border border-cream-300 object-cover" />
+              Voir la capture
+            </a>
+          ) : (
+            <p className="mt-1 text-xs text-ink-400">Pas de capture jointe</p>
           )}
           <p className="text-xs text-ink-400 mt-0.5">
             Déclaré le{' '}

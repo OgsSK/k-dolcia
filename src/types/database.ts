@@ -212,6 +212,7 @@ export type Database = {
       }
       commission_payments: {
         Row: {
+          proof_path: string | null
           payer_name: string | null
           payer_phone: string | null
           amount: number
@@ -230,6 +231,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          proof_path?: string | null
           payer_name?: string | null
           payer_phone?: string | null
           amount: number
@@ -247,6 +249,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          proof_path?: string | null
           payer_name?: string | null
           payer_phone?: string | null
           amount?: number
@@ -2226,6 +2229,7 @@ export type Database = {
       }
       stores: {
         Row: {
+          commission_rate: number | null
           commission_exempt: boolean
           commission_exempt_since: string | null
           commission_exempt_note: string | null
@@ -2279,6 +2283,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          commission_rate?: number | null
           commission_exempt?: boolean
           commission_exempt_since?: string | null
           commission_exempt_note?: string | null
@@ -2331,6 +2336,7 @@ export type Database = {
           whatsapp_phone?: string | null
         }
         Update: {
+          commission_rate?: number | null
           commission_exempt?: boolean
           commission_exempt_since?: string | null
           commission_exempt_note?: string | null
