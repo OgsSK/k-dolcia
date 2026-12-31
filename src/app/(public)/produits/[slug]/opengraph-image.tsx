@@ -5,7 +5,8 @@ import { createPublicClient } from '@/lib/supabase/public'
 export const alt = "Produit K'Dolcia"
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
-export const instant = false
+// ✅ Pas de `export const instant = false` ici :
+// les routes opengraph-image ne supportent pas cette option dans Next 16.5.3.
 
 export default async function ProductOGImage({
   params,
