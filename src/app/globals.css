@@ -289,3 +289,16 @@
   to { opacity: 1; transform: translateY(0); }
 }
 .kd-drop-up { animation: kd-drop-up 320ms var(--ease-out) both; }
+
+/* ===== Mobile : pas de zoom automatique sur les champs (iOS zoome si < 16px) ===== */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ===== Squelette : n'apparaît que si le chargement dure (évite le flash) ===== */
+@keyframes kd-late-fade { from { opacity: 0; } to { opacity: 1; } }
+.kd-late { animation: kd-late-fade 200ms ease-out 350ms both; }

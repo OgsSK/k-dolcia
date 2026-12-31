@@ -3,7 +3,7 @@ import { Skeleton } from './skeleton'
 export function PageLoading() {
   return (
     <div
-      className="mx-auto w-full max-w-7xl px-4 py-8 lg:px-8"
+      className="kd-late mx-auto w-full max-w-7xl px-4 py-8 lg:px-8"
       aria-busy="true"
       aria-live="polite"
       data-testid="page-loading"

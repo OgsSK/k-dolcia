@@ -27,6 +27,7 @@ export function UserMenu({ user }: UserMenuProps) {
   if (!user) {
     return (
       <Link
+        data-testid="header-login-link"
         href="/connexion"
         className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-ink-900 hover:bg-cream-200 transition-colors"
       >
@@ -48,6 +49,7 @@ export function UserMenu({ user }: UserMenuProps) {
         <button
           className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-berry-600 text-white font-semibold hover:bg-berry-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry-500 focus-visible:ring-offset-2"
           aria-label="Menu utilisateur"
+          data-testid="user-menu-trigger"
         >
           {initials}
         </button>

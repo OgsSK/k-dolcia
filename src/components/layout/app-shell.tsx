@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { ChromeFallback, ChromeSnapshotWriter } from './chrome-snapshot'
 import { io } from 'next/cache'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { Header } from './header'
@@ -46,20 +47,23 @@ async function AppShellChrome() {
     notificationCount = notifRes.count ?? 0
   }
 
+  const headerUser = profile
+    ? {
+        firstName: profile.first_name ?? undefined,
+        email: profile.email ?? undefined,
+        role: profile.role,
+      }
+    : null
+
   return (
     <>
+      <ChromeSnapshotWriter
+        snapshot={{ user: headerUser, cartCount, cartTotal, notificationCount }}
+      />
       <Header
         cartCount={cartCount}
         notificationCount={notificationCount}
-        user={
-          profile
-            ? {
-                firstName: profile.first_name ?? undefined,
-                email: profile.email ?? undefined,
-                role: profile.role,
-              }
-            : null
-        }
+        user={headerUser}
       />
       <BottomNav cartCount={cartCount} isAuthenticated={!!user} />
       <StickyCart itemCount={cartCount} total={cartTotal} />
@@ -74,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* → l'espace est APRÈS le Footer (pour la BottomNav fixe), */}
       {/* → plus entre le contenu et le Footer. */}
 
-      <Suspense fallback={<Header user={null} />}>
+      <Suspense fallback={<ChromeFallback />}>
         <AppShellChrome />
       </Suspense>
       <main className="flex-1">{children}</main>

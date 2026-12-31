@@ -55,15 +55,13 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['192.168.129.48', 'localhost', '127.0.0.1'],
 
   // Aperçu Emergent : la requête passe par un proxy dont l'origine diffère
-  ...(isPreview
-    ? {
-        experimental: {
-          serverActions: {
-            allowedOrigins: ['**.emergentagent.com', '**.emergentcf.cloud'],
-          },
-        },
-      }
-    : {}),
+  experimental: {
+    // Cache navigateur des pages déjà vues : retour instantané (vidé à chaque action qui modifie les données)
+    staleTimes: { dynamic: 60, static: 300 },
+    ...(isPreview
+      ? { serverActions: { allowedOrigins: ['**.emergentagent.com', '**.emergentcf.cloud'] } }
+      : {}),
+  },
 
   images: {
     remotePatterns: [
