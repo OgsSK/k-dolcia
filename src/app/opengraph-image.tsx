@@ -1,8 +1,10 @@
+// src/app/opengraph-image.tsx
 import { ImageResponse } from 'next/og'
 
 export const alt = "K'Dolcia — La marketplace du sucré au Mali"
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
+export const instant = false
 
 export default function OGImage() {
   return new ImageResponse(
@@ -17,7 +19,7 @@ export default function OGImage() {
           padding: 80,
           background: '#7C1D48',
           color: 'white',
-          fontFamily: 'Georgia, serif',
+          fontFamily: 'system-ui, sans-serif',
         }}
       >
         <div
@@ -36,7 +38,6 @@ export default function OGImage() {
             fontSize: 40,
             marginTop: 24,
             color: 'rgba(255,255,255,0.8)',
-            fontFamily: 'system-ui, sans-serif',
           }}
         >
           Le sucré, livré près de chez vous.
@@ -46,7 +47,6 @@ export default function OGImage() {
             fontSize: 24,
             marginTop: 48,
             color: 'rgba(255,255,255,0.6)',
-            fontFamily: 'system-ui, sans-serif',
           }}
         >
           La marketplace du sucré au Mali · Bamako

@@ -19,10 +19,11 @@ const inter = Inter({
 })
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kdolcia.com'
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'https://k-dolcia.actoos.com'
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+
   title: {
     default: "K'Dolcia — La marketplace du sucré au Mali",
     template: "%s | K'Dolcia",
@@ -43,28 +44,51 @@ export const metadata: Metadata = {
     'glaces',
   ],
   authors: [{ name: "K'Dolcia" }],
+
+  alternates: {
+    canonical: '/',
+  },
+
   openGraph: {
     type: 'website',
-    locale: 'fr_ML',
+    locale: 'fr_FR',
+    alternateLocale: ['fr_ML'],
+    url: siteUrl,
     siteName: "K'Dolcia",
     title: "K'Dolcia — La marketplace du sucré au Mali",
     description:
       'Découvrez et commandez les meilleures douceurs auprès de vendeurs indépendants et professionnels au Mali.',
   },
+
   twitter: {
     card: 'summary_large_image',
     title: "K'Dolcia — La marketplace du sucré",
     description:
       'Découvrez et commandez les meilleures douceurs au Mali.',
   },
+
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
   },
+
   appleWebApp: {
     capable: true,
     title: "K'Dolcia",
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
+  },
+
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
   },
 }
 
