@@ -302,3 +302,26 @@
 /* ===== Squelette : n'apparaît que si le chargement dure (évite le flash) ===== */
 @keyframes kd-late-fade { from { opacity: 0; } to { opacity: 1; } }
 .kd-late { animation: kd-late-fade 200ms ease-out 350ms both; }
+
+/* ============================================================================
+ * ✅ Neutralise le flou translucide iOS 26/27 en mode PWA standalone.
+ *    Sur iOS récent, WebKit applique un effet "Liquid Glass / scroll edge"
+ *    par-dessus les ~40 premiers points de l'écran (zone de la barre de statut),
+ *    même avec statusBarStyle: 'default'. On couvre cette bande avec un
+ *    pseudo-élément fixe opaque : WebKit détecte un élément et peint sa couleur
+ *    au lieu du flou.
+ *    N'affecte QUE le mode standalone (icône écran d'accueil), pas le navigateur.
+ * ============================================================================ */
+@media (display-mode: standalone) {
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: max(env(safe-area-inset-top), 12px);
+    background-color: var(--surface-page);
+    z-index: 9999;
+    pointer-events: none;
+  }
+}
