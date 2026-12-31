@@ -43,3 +43,9 @@ next-env.d.ts
 # Aperçu Emergent (non utilisé par Vercel)
 /frontend
 /backend
+.env
+.env.*
+*.env
+credentials.json
+*.key
+.credentials
