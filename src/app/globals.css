@@ -84,7 +84,6 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ✅ Styles de base dans @layer base pour que les utilitaires Tailwind (text-white, etc.) restent prioritaires */
 @layer base {
   :root {
     --surface-page: var(--color-cream-50);
@@ -135,7 +134,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Scrollbar discrète (desktop) */
 @media (min-width: 768px) {
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
@@ -165,6 +163,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
 /* ===== PROSE — Contenu légal ===== */
 .legal-prose h2 {
   font-family: var(--font-serif);
@@ -268,6 +267,7 @@
   font-size: 0.85em;
   font-family: ui-monospace, monospace;
 }
+
 /* ===== Bandeau réseau ===== */
 @keyframes kd-drop-in {
   from { opacity: 0; transform: translate(-50%, -8px); }
@@ -290,7 +290,7 @@
 }
 .kd-drop-up { animation: kd-drop-up 320ms var(--ease-out) both; }
 
-/* ===== Mobile : pas de zoom automatique sur les champs (iOS zoome si < 16px) ===== */
+/* ===== Mobile : pas de zoom automatique sur les champs ===== */
 @media (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']):not([type='range']),
   select,
@@ -299,29 +299,45 @@
   }
 }
 
-/* ===== Squelette : n'apparaît que si le chargement dure (évite le flash) ===== */
+/* ===== Squelette ===== */
 @keyframes kd-late-fade { from { opacity: 0; } to { opacity: 1; } }
 .kd-late { animation: kd-late-fade 200ms ease-out 350ms both; }
 
 /* ============================================================================
- * ✅ Neutralise le flou translucide iOS 26/27 en mode PWA standalone.
- *    Sur iOS récent, WebKit applique un effet "Liquid Glass / scroll edge"
- *    par-dessus les ~40 premiers points de l'écran (zone de la barre de statut),
- *    même avec statusBarStyle: 'default'. On couvre cette bande avec un
- *    pseudo-élément fixe opaque : WebKit détecte un élément et peint sa couleur
- *    au lieu du flou.
- *    N'affecte QUE le mode standalone (icône écran d'accueil), pas le navigateur.
+ * ✅ Correctif iOS 26/27 (PWA standalone uniquement)
+ *
+ *    Avec `viewportFit: 'cover'` retiré de layout.tsx, iOS ne dessine plus
+ *    le contenu sous la barre de statut → le "liquid glass scroll-edge blur"
+ *    ne s'applique plus. Ces règles sont une ceinture-bretelles :
+ *    - html verrouillé (pas de scroll edge effect)
+ *    - body devient le conteneur de scroll interne
+ *    - bande opaque qui ne s'affiche QUE si env(safe-area-inset-top) > 0
+ *      (donc invisible quand viewport-fit est retiré → zéro effet de bord)
  * ============================================================================ */
 @media (display-mode: standalone) {
+  html {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: none;
+  }
+
   body::before {
     content: "";
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    height: max(env(safe-area-inset-top), 12px);
-    background-color: var(--surface-page);
-    z-index: 9999;
+    height: env(safe-area-inset-top);
+    background-color: #ffffff;
     pointer-events: none;
+    z-index: 9999;
   }
 }

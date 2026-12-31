@@ -82,7 +82,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "K'Dolcia",
-    // 'default' : iOS réserve la hauteur de la barre de statut.
+    // ✅ 'default' : iOS réserve la hauteur de la barre de statut.
     statusBarStyle: 'default',
   },
 
@@ -98,9 +98,10 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  // ✅ Conservé : sans `cover`, la barre home indicator du bas (iPhone)
-  //    recouvrirait la nav mobile (pb-[env(safe-area-inset-bottom)]).
-  viewportFit: 'cover',
+  // ✅ viewportFit SUPPRIMÉ (était 'cover') :
+  //    sans lui, iOS ne dessine pas la page sous la barre de statut,
+  //    donc le "liquid glass scroll-edge blur" ne s'applique plus.
+  //    C'est LA correction principale du flou en haut.
 }
 
 export default function RootLayout({
