@@ -1,0 +1,32 @@
+{
+  "summary": "Tested the preview proxy, the Web Push API, the service worker and the PWA UI through the public preview URL, using pytest (12/12 passed) and Playwright on mobile 390px and desktop. Home, /boutiques, /categories and the product page each loaded in under 1 second and client-side navigation was fast. Login through the server-action proxy worked for client, seller and admin. GET /api/push returns a stable publicKey. Without login, POST and DELETE return 401. When logged in, an invalid or non-JSON POST returns 400 and DELETE without an endpoint returns 400. The client page /compte/notifications shows pwa-setup-card with the 'Application K'Dolcia' and 'Notifications push' rows, plus the notifications list. With real headless permission ('denied') the card shows the 'Bloquées' text and no toggle, as designed. To test the 'default' permission state I stubbed Notification.permission to 'default'. In that state the seller's /vendeur shows the seller card with an Activer button and the pwa-nudge 'Activer les notifications' appears. 'Plus tard' hides the nudge, sets localStorage kdolcia-push-snooze to now + 3 days, and the nudge does not come back after a reload. With requestPermission stubbed to 'denied', the toggle shows the refused message (pwa-push-msg). /sw.js is served with push and notificationclick handlers. The service worker takes control of the page. Offline, an uncached page shows the offline page and a product page I had viewed loads from cache. /vendeur/finances (seller) and /admin/commissions (admin) render without errors. No page errors in the console.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "src/lib/email/notify.ts", "issue": "userHasPush() only checks that a subscription row exists. A subscription that fails with an error other than 404/410 (e.g. 400/403 from a VAPID mismatch) is never removed, and non-essential emails stay suppressed. The user can then get neither push nor email."},
+    {"endpoint": "logout / push_subscriptions", "issue": "Logging out does not delete the device's push subscription (no DELETE /api/push on sign-out). On a shared phone the previous user keeps getting push notifications, including order details, until someone else logs in."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "pwa-setup-card 'Application K'Dolcia' row", "issues": ["If the browser has not fired beforeinstallprompt and the device is not iOS (Android Chrome before the event, Firefox, desktop Safari), the row only says 'Accès en un geste…' with no button and no manual steps. The install guide cannot be retrieved in that case. Add fallback text such as 'Menu ⋮ › Installer l'application / Ajouter à l'écran d'accueil'."]},
+      {"screen": "/admin/commissions desktop", "issues": ["A breadcrumb strip with a 'Retour' button sits above the admin top bar, which looks like a duplicated header. Probably already there before this change."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_preview_push.py", "/app/test_reports/pytest/pytest_preview_push.xml"],
+  "action_items": [
+    "Optional: call disablePush() / DELETE /api/push on logout so a shared device stops receiving the previous user's notifications",
+    "Optional: remove or flag subscriptions that keep failing (e.g. 400/403), or stop basing the email-skip decision on a row merely existing",
+    "Optional: add manual install steps in PwaSetupCard when canInstall is false on non-iOS browsers"
+  ],
+  "critical_code_review_comments": [
+    "POST /api/push upserts on endpoint, so the same device moves to whichever user logged in last. That is fine for re-login, but combined with no cleanup on logout it leaks notifications between users",
+    "sendPushToUser writes last_used_at once per subscription on every push, which adds DB writes. Acceptable at this scale",
+    "Even with the 5s delay, the nudge appeared within about 2.5s after page.goto finished in one run (the delay timer probably starts at hydration). Not a real problem"
+  ],
+  "updated_files": ["/app/backend/tests/test_preview_push.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None. Read-only checks; no push subscription was created (the invalid-body POSTs were rejected).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Headless Chromium reports Notification.permission='denied'. To test the 'default' state, use add_init_script to redefine Notification.permission and stub requestPermission. Read the password from os.environ TEST_ACCOUNTS_PASSWORD. Login form fields are #email and #password, and every role is redirected to /compte after login. The admin account is redirected from /livreur to /. Real push delivery was not verified."
+}

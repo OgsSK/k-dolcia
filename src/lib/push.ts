@@ -60,8 +60,8 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
         sent++
         await admin.from('push_subscriptions').update({ last_used_at: new Date().toISOString() }).eq('id', s.id)
       } catch (err: any) {
-        // Abonnement expiré ou révoqué → supprimé
-        if (err?.statusCode === 404 || err?.statusCode === 410) {
+        // Abonnement expiré, révoqué ou invalide → supprimé (l'email reprend le relais)
+        if ([400, 401, 403, 404, 410].includes(err?.statusCode)) {
           await admin.from('push_subscriptions').delete().eq('id', s.id)
         } else {
           console.error('[push] send failed:', err?.statusCode, err?.body ?? err?.message)

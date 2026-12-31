@@ -76,7 +76,15 @@ export function PwaSetupCard({
       <Line
         icon={<Smartphone className="h-4 w-4" />}
         title="Application K'Dolcia"
-        text={s.installed ? 'Installée sur cet appareil' : s.ios ? <IosInstallSteps /> : 'Accès en un geste depuis votre écran d’accueil'}
+        text={
+          s.installed
+            ? 'Installée sur cet appareil'
+            : s.ios
+              ? <IosInstallSteps />
+              : s.canInstall
+                ? 'Accès en un geste depuis votre écran d’accueil'
+                : 'Ouvrez le menu du navigateur (⋮) puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'
+        }
         action={
           s.installed ? (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-success-700"><Check className="h-3.5 w-3.5" /> Installée</span>
