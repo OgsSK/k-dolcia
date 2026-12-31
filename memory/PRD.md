@@ -18,6 +18,10 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - Admin layout: auth gate in Suspense, sidebar/topbar counters stream in background (getAdminCounts cached per request)
 - Offline: recently viewed products (localStorage, /offline list), SW caches last 20 product/store pages + 80 optimized images
 
+## Dec 2026 — Iteration 3
+- Sign-out sets kd_clear_offline cookie; OfflineDataGuard (root layout) clears cached pages + recent list
+- Home: "Vus récemment" row (RecentlyViewedRow, localStorage)
+- NetworkStatus banner: offline pill + "Connexion rétablie" with Recharger button
+
 ## Backlog
 - P2: admin-refund-actions & delete-account still use router.refresh()
-- P2: clear offline page cache on sign-out

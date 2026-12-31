@@ -28,6 +28,7 @@ import {
   type StoreCardData,
 } from '@/components/stores/store-card'
 import { computeStoreStatus } from '@/lib/stores/hours'
+import { RecentlyViewedRow } from '@/components/products/recently-viewed-row'
 
 export const instant = false
 
@@ -562,6 +563,9 @@ export default function HomePage() {
           <CategoriesScroll />
         </Suspense>
       </section>
+
+      {/* ===== Vus récemment (appareil) ===== */}
+      <RecentlyViewedRow />
 
       {/* ===== Boutiques en vedette ===== */}
       <Suspense fallback={<FeaturedStoresSkeleton />}>

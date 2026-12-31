@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -173,6 +173,9 @@ export async function signInAction(
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient()
   await supabase.auth.signOut()
+  // Signal lu côté navigateur pour effacer les données hors ligne
+  const cookieStore = await cookies()
+  cookieStore.set('kd_clear_offline', '1', { path: '/', maxAge: 300 })
   revalidatePath('/', 'layout')
   redirect('/')
 }

@@ -3,6 +3,8 @@ import { Fraunces, Inter } from 'next/font/google'
 import './globals.css'
 import { ServiceWorkerRegister } from '@/components/pwa/service-worker-register'
 import { InstallPrompt } from '@/components/pwa/install-prompt'
+import { NetworkStatus } from '@/components/pwa/network-status'
+import { OfflineDataGuard } from '@/components/pwa/offline-data-guard'
 
 const fraunces = Fraunces({
   subsets: ['latin'],
@@ -89,6 +91,8 @@ export default function RootLayout({
         {children}
         <ServiceWorkerRegister />
         <InstallPrompt />
+        <NetworkStatus />
+        <OfflineDataGuard />
       </body>
     </html>
   )

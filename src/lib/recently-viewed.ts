@@ -27,3 +27,13 @@ export function pushRecent(item: Omit<RecentProduct, 'viewedAt'>) {
   list.unshift({ ...item, viewedAt: Date.now() })
   localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)))
 }
+
+export async function clearOfflineData() {
+  localStorage.removeItem(KEY)
+  if ('caches' in window) {
+    const keys = await caches.keys()
+    await Promise.all(
+      keys.filter((k) => k.startsWith('kdolcia-pages')).map((k) => caches.delete(k))
+    )
+  }
+}
