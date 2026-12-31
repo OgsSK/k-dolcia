@@ -189,7 +189,8 @@ export function ProductView({
                 Boutique actuellement fermée
               </p>
               <p className="text-xs text-warning-700">
-                {store.closed_reason
+                {store.closed_reason &&
+                !/actuellement ferm/i.test(store.closed_reason)
                   ? store.closed_reason
                   : nextOpenLabel
                   ? `Réouverture ${nextOpenLabel}.`

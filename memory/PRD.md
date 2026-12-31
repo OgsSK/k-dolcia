@@ -48,6 +48,11 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - Push categories (lib/push-categories.ts) + UI PushPreferences in /compte/notifications; urgent types => long vibration + requireInteraction
 - NewOrderAlarm (vendeur layout): polls /api/seller/pending-orders every 20s, WebAudio chime while orders wait, mute toggle
 
+## Dec 2026 — Driver/cart reminders, admin broadcast, mobile-first shells
+- order-reminders endpoint also: driver pickup reminders (ready_at +15/+35 min, orders.driver_reminder_count; seller warned if no driver), abandoned cart push after 2h (carts.reminder_sent_at, trigger trg_cart_items_touch updates carts.updated_at)
+- /admin/push broadcast (clients/sellers/drivers/all) -> notifications + push (respects push_promos), table push_broadcasts; action called with plain args (preview Cloudflare WAF returned 403 on that multipart form)
+- Seller shell (vendeur/layout.tsx): desktop sidebar + DashTopbar (mobile menu, notifications, order alarm) + SellerBottomNav 5 tabs; Driver bottom nav (livreur/layout.tsx); AutoBreadcrumbs excluded on /vendeur & /admin; admin commissions store rows stack on mobile; home CTAs full width on mobile
+
 ## Backlog
 - P2: admin-refund-actions & delete-account still use router.refresh()
 
@@ -56,3 +61,4 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - P2: 'En retard' tab counts manual hides with 0 due
 
 - P2: driver pickup reminders via same pg_cron endpoint
+- P2: other multipart server-action forms may hit preview Cloudflare 403 (production unaffected) — switch to arg-based calls if seen

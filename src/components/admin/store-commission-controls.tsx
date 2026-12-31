@@ -57,9 +57,9 @@ export function StoreCommissionControls({ storeId, sellerId, storeName, exempt, 
   const saveRate = (value: number | null) => run(() => setStoreCommissionRateAction(storeId, value))
 
   return (
-    <div className="flex flex-col items-stretch gap-1.5 sm:items-end">
+    <div className="flex flex-col items-stretch gap-2 sm:items-end">
       {!exempt && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <label htmlFor={`rate-${storeId}`} className="text-xs text-ink-500">Taux</label>
           <input
             id={`rate-${storeId}`}
@@ -100,7 +100,7 @@ export function StoreCommissionControls({ storeId, sellerId, storeName, exempt, 
           )}
         </div>
       )}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         <Button
           size="sm"
           variant={exempt ? 'outline' : 'secondary'}

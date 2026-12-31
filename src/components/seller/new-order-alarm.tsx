@@ -77,7 +77,7 @@ export function NewOrderAlarm() {
   if (!isSeller || (pending === 0 && unlocked)) return null
 
   return (
-    <div className="fixed right-4 top-20 z-40 flex items-center gap-2 print-hide" data-testid="new-order-alarm">
+    <div className="flex items-center gap-2" data-testid="new-order-alarm">
       {pending > 0 && (
         <Link
           href="/vendeur/commandes"
@@ -85,7 +85,8 @@ export function NewOrderAlarm() {
           data-testid="new-order-alarm-link"
         >
           <BellRing className="h-3.5 w-3.5" />
-          {pending} commande{pending > 1 ? 's' : ''} à accepter
+          {pending}
+          <span className="hidden sm:inline"> à accepter</span>
         </Link>
       )}
       <button

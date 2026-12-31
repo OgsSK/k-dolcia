@@ -154,7 +154,7 @@ export default async function AccountPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="font-serif text-2xl font-semibold text-ink-900">
-            Bonjour, {profile.first_name}
+            {profile.first_name ? `Bonjour, ${profile.first_name}` : 'Bonjour'}
           </h1>
           <p className="text-sm text-ink-500 mt-1">
             Bienvenue dans votre espace personnel

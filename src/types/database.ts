@@ -176,6 +176,7 @@ export type Database = {
       }
       carts: {
         Row: {
+          reminder_sent_at: string | null
           created_at: string | null
           id: string
           session_token: string | null
@@ -185,6 +186,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          reminder_sent_at?: string | null
           created_at?: string | null
           id?: string
           session_token?: string | null
@@ -193,6 +195,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          reminder_sent_at?: string | null
           created_at?: string | null
           id?: string
           session_token?: string | null
@@ -748,6 +751,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          driver_reminder_count: number
           seller_reminder_count: number
           seller_reminded_at: string | null
           accepted_at: string | null
@@ -809,6 +813,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          driver_reminder_count?: number
           seller_reminder_count?: number
           seller_reminded_at?: string | null
           accepted_at?: string | null
@@ -869,6 +874,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          driver_reminder_count?: number
           seller_reminder_count?: number
           seller_reminded_at?: string | null
           accepted_at?: string | null
@@ -2601,6 +2607,12 @@ export type Database = {
         Row: { user_id: string; push_orders: boolean; push_delivery: boolean; push_payments: boolean; push_reminders: boolean; push_promos: boolean; updated_at: string }
         Insert: { user_id: string; push_orders?: boolean; push_delivery?: boolean; push_payments?: boolean; push_reminders?: boolean; push_promos?: boolean; updated_at?: string }
         Update: { user_id?: string; push_orders?: boolean; push_delivery?: boolean; push_payments?: boolean; push_reminders?: boolean; push_promos?: boolean; updated_at?: string }
+        Relationships: []
+      }
+      push_broadcasts: {
+        Row: { id: string; audience: string; title: string; body: string; url: string | null; recipients: number; sent_by: string | null; created_at: string }
+        Insert: { id?: string; audience: string; title: string; body: string; url?: string | null; recipients?: number; sent_by?: string | null; created_at?: string }
+        Update: { id?: string; audience?: string; title?: string; body?: string; url?: string | null; recipients?: number; sent_by?: string | null; created_at?: string }
         Relationships: []
       }
     }

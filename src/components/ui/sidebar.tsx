@@ -15,6 +15,7 @@ import {
   RotateCcw,
   CreditCard,
   type LucideIcon,
+  Megaphone,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -30,6 +31,7 @@ export type SidebarIconName =
   | 'store'
   | 'refund'
   | 'credit-card'
+  | 'megaphone'
 
 const ICONS: Record<SidebarIconName, LucideIcon> = {
   dashboard: LayoutDashboard,
@@ -43,6 +45,7 @@ const ICONS: Record<SidebarIconName, LucideIcon> = {
   store: Store,
   refund: RotateCcw,
   'credit-card': CreditCard,
+  megaphone: Megaphone,
 }
 
 export interface SidebarItem {

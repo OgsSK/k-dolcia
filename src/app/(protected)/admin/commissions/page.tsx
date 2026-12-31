@@ -53,7 +53,7 @@ function StoreRow({ r, defaultRate }: { r: Row; defaultRate: number }) {
   return (
     <Card className={r.status.state === 'overdue' || r.status.state === 'suspended' ? 'border-danger-200' : ''}>
       <CardContent className="py-4">
-        <div className="flex items-start justify-between gap-3 flex-wrap" data-testid={`admin-store-commission-${r.storeId}`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-testid={`admin-store-commission-${r.storeId}`}>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <Link href={`/boutiques/${r.storeSlug}`} className="font-medium text-ink-900 hover:text-berry-700">
@@ -250,8 +250,8 @@ export default async function AdminCommissionsPage({
 
       {tab === 'stores' && (
         <div className="space-y-2">
-          <p className="flex items-center gap-1.5 text-xs text-ink-500">
-            <EyeOff className="h-3.5 w-3.5" /> « Rendre gratuite » s&apos;applique aux nouvelles commandes et à celles
+          <p className="flex items-start gap-1.5 text-xs text-ink-500">
+            <EyeOff className="h-3.5 w-3.5 shrink-0 mt-0.5" /> « Rendre gratuite » s&apos;applique aux nouvelles commandes et à celles
             pas encore livrées. « Masquer » cache la boutique aux clients ; elle réapparaît dès qu&apos;un paiement
             solde la dette.
           </p>

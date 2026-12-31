@@ -32,7 +32,8 @@ const LABELS: Record<string, string> = {
 }
 
 const PROTECTED_ROOTS = ['vendeur', 'compte', 'admin']
-const EXCLUDED = ['/vendeur/boutique', '/vendeur/inscription']
+// Espaces vendeur et admin : ils ont leur propre menu
+const EXCLUDED = ['/vendeur', '/admin']
 
 function isId(segment: string): boolean {
   return (

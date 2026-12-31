@@ -521,7 +521,7 @@ export default function HomePage() {
               professionnels de Bamako. Commandez, savourez, recommencez.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
               <Button asChild size="lg">
                 <Link href="/categories">
                   Explorer les catégories
