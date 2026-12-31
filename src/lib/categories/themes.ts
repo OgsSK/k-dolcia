@@ -1,13 +1,17 @@
+// src/lib/categories/themes.ts
 import {
   Cake,
   Candy,
   ChefHat,
+  Cherry,
   Cookie,
   Croissant,
   Gift,
   IceCream,
   Palette,
   Snowflake,
+  Soup,
+  Wheat,
   Wine,
   type LucideIcon,
 } from 'lucide-react'
@@ -101,6 +105,32 @@ export const CATEGORY_THEMES: Record<string, CategoryTheme> = {
     hoverBorder: 'hover:border-purple-300',
     heroGradient: 'from-purple-50 via-fuchsia-50/60 to-cream-50',
     accentText: 'text-purple-700',
+  },
+
+  // ── Nouvelles catégories ajoutées au seed ──────────────────────────────
+  'viennoiseries': {
+    icon: Wheat,
+    gradient: 'from-yellow-50 via-amber-50 to-orange-100',
+    iconColor: 'text-amber-700',
+    hoverBorder: 'hover:border-amber-300',
+    heroGradient: 'from-yellow-50 via-amber-50/60 to-cream-50',
+    accentText: 'text-amber-700',
+  },
+  'tartes-tourtes': {
+    icon: Cherry,
+    gradient: 'from-red-50 via-rose-50 to-pink-100',
+    iconColor: 'text-rose-700',
+    hoverBorder: 'hover:border-rose-300',
+    heroGradient: 'from-red-50 via-rose-50/60 to-cream-50',
+    accentText: 'text-rose-700',
+  },
+  'specialites-maliennes': {
+    icon: Soup,
+    gradient: 'from-emerald-50 via-green-50 to-teal-100',
+    iconColor: 'text-emerald-700',
+    hoverBorder: 'hover:border-emerald-300',
+    heroGradient: 'from-emerald-50 via-green-50/60 to-cream-50',
+    accentText: 'text-emerald-700',
   },
 }
 

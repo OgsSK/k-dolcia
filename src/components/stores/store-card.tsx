@@ -54,6 +54,10 @@ export function StoreCard({ store }: { store: StoreCardData }) {
                 src={store.cover_url}
                 alt={store.name}
                 fill
+                // ✅ Contourne le bug Next 16 + Turbopack : remotePatterns n'est
+                //    pas propagé au bundle client, donc on désactive l'optim
+                //    pour cette image (les URLs Unsplash/Supabase sont déjà optimisées).
+                unoptimized
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 className="object-cover group-hover:scale-[1.03] transition-transform duration-300"
               />
@@ -78,6 +82,8 @@ export function StoreCard({ store }: { store: StoreCardData }) {
                   src={store.logo_url}
                   alt={store.name}
                   fill
+                  // ✅ Même correctif que pour la cover
+                  unoptimized
                   sizes="48px"
                   className="object-cover"
                 />

@@ -52,6 +52,10 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 src={product.primary_image_url}
                 alt={product.name}
                 fill
+                // ✅ Contourne le bug Next 16 + Turbopack en dev :
+                //    remotePatterns n'est pas propagé au bundle client,
+                //    donc on désactive l'optim pour cette image externe.
+                unoptimized
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 className="object-cover group-hover:scale-[1.03] transition-transform duration-300"
               />

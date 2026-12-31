@@ -66,13 +66,19 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    // ✅ Contourne le bug Next 16 + Turbopack en dev qui ne propage pas
+    //    remotePatterns au bundle client (hostname is not configured).
+    //    Les images sont servies telles quelles (pas de WebP ni redimensionnement).
+    //    À retirer quand Next 16 aura corrigé le bug (ou quand tu passeras à
+    //    de vraies photos dans Supabase Storage).
+    unoptimized: true,
+
     remotePatterns: [
       {
         protocol: 'https',
         hostname: '*.supabase.co',
         pathname: '/storage/v1/object/public/**',
       },
-      // ✅ Autorise les images Unsplash (photos produits de seed)
       {
         protocol: 'https',
         hostname: 'images.unsplash.com',
