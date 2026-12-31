@@ -14,6 +14,7 @@ import {
   KeyRound,
 } from 'lucide-react'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import {
   Card,
   CardContent,
@@ -100,7 +101,7 @@ export default async function AdminOrderDetailPage({
     redirect('/')
   }
 
-  const { data: order } = await supabase
+  const { data: order } = await createAdminClient()
     .from('orders')
     .select(
       `

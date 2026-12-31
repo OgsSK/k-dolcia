@@ -126,7 +126,7 @@ export async function submitSellerApplication(
   }
 
   // 3) Passer le rôle utilisateur à 'seller'
-  await supabase
+  await createAdminClient()
     .from('user_profiles')
     .update({ role: 'seller' })
     .eq('id', user.id)

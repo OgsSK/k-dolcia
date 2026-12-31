@@ -306,8 +306,9 @@ export async function createOrderAction(
   // Total
   const total = subtotal + finalDeliveryFee - discountAmount
 
-  // Créer la commande
-  const { data: order, error: orderErr } = await supabase
+  // Créer la commande (côté serveur uniquement : montants calculés ici)
+  const admin = createAdminClient()
+  const { data: order, error: orderErr } = await admin
     .from('orders')
     .insert({
       client_id: user.id,
@@ -342,16 +343,16 @@ export async function createOrderAction(
   }
 
   // Items
-  const { error: itemsErr } = await supabase
+  const { error: itemsErr } = await admin
     .from('order_items')
     .insert(orderItemsToInsert.map((it) => ({ ...it, order_id: order.id })))
   if (itemsErr) {
-    await supabase.from('orders').delete().eq('id', order.id)
+    await admin.from('orders').delete().eq('id', order.id)
     return { error: "Erreur lors de l'enregistrement des articles" }
   }
 
   // Historique
-  await supabase.from('order_status_history').insert({
+  await admin.from('order_status_history').insert({
     order_id: order.id,
     to_status: 'pending_confirmation',
     changed_by: user.id,
@@ -359,7 +360,6 @@ export async function createOrderAction(
   })
 
   // Commission
-  const admin = createAdminClient()
   await admin.from('commissions').insert({
     order_id: order.id,
     seller_id: store.seller_id,
@@ -371,7 +371,7 @@ export async function createOrderAction(
   })
 
   // Paiement
-  await supabase.from('payments').insert({
+  await admin.from('payments').insert({
     order_id: order.id,
     amount: total,
     currency: 'XOF',

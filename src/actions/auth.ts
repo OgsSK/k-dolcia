@@ -6,6 +6,7 @@ import { cookies, headers } from 'next/headers'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { checkHuman } from '@/lib/security/human-check'
 
 export type AuthState =
   | { error: string }
@@ -48,6 +49,9 @@ export async function signUpAction(
   _prev: AuthState,
   formData: FormData
 ): Promise<AuthState> {
+  const blocked = await checkHuman(formData, 'signup', { perIp: 20, perEmail: 3, windowSeconds: 3600 })
+  if (blocked) return { error: blocked }
+
   const parsed = signUpSchema.safeParse({
     firstName: formData.get('firstName'),
     lastName: formData.get('lastName'),
@@ -118,6 +122,9 @@ export async function signInAction(
   _prev: AuthState,
   formData: FormData
 ): Promise<AuthState> {
+  const blocked = await checkHuman(formData, 'login', { perIp: 60, perEmail: 10, windowSeconds: 900 })
+  if (blocked) return { error: blocked }
+
   const parsed = signInSchema.safeParse({
     email: formData.get('email'),
     password: formData.get('password'),
@@ -192,6 +199,9 @@ export async function requestPasswordResetAction(
   _prev: AuthState,
   formData: FormData
 ): Promise<AuthState> {
+  const blocked = await checkHuman(formData, 'forgot', { perIp: 15, perEmail: 3, windowSeconds: 3600 })
+  if (blocked) return { error: blocked }
+
   const parsed = emailSchema.safeParse({
     email: formData.get('email'),
   })
@@ -262,6 +272,9 @@ export async function resendConfirmationAction(
   _prev: AuthState,
   formData: FormData
 ): Promise<AuthState> {
+  const blocked = await checkHuman(formData, 'resend', { perIp: 15, perEmail: 3, windowSeconds: 3600 })
+  if (blocked) return { error: blocked }
+
   const parsed = emailSchema.safeParse({
     email: formData.get('email'),
   })

@@ -10,6 +10,7 @@ import {
 } from '@/lib/email/templates'
 import { runCommissionBilling } from '@/lib/commission/billing'
 import { getProviderLabel } from '@/lib/payment/providers'
+import { isAuthorizedCron } from '@/lib/cron-auth'
 
 export const maxDuration = 60
 
@@ -20,13 +21,7 @@ const EXPIRE_HOURS = 24
 export async function GET(request: Request) {
   await connection()
 
-  const authHeader = request.headers.get('authorization')
-  const expected = process.env.CRON_SECRET
-  // Sans CRON_SECRET, seul l'appel planifié Vercel est accepté
-  const isCron = expected
-    ? authHeader === `Bearer ${expected}`
-    : (request.headers.get('user-agent') ?? '').startsWith('vercel-cron')
-  if (!expected) console.warn('[cron] CRON_SECRET non défini')
+  const isCron = await isAuthorizedCron(request)
 
   let isAdmin = false
   if (!isCron) {

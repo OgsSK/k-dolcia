@@ -1,5 +1,7 @@
 'use client'
 
+import { HumanCheckField } from '@/components/security/human-check-field'
+
 import { useActionState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -106,6 +108,8 @@ export function LoginForm() {
           />
         </div>
 
+        <HumanCheckField action="login" resetKey={state} />
+
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? 'Connexion...' : 'Se connecter'}
         </Button>
@@ -127,6 +131,7 @@ export function LoginForm() {
             <Alert variant="danger">{resendState.error}</Alert>
           )}
 
+          <HumanCheckField action="resend" resetKey={resendState} />
           <div className="space-y-1.5">
             <Label htmlFor="resend-email" className="text-xs text-ink-500">
               Email non reçu ? Renvoyer le lien

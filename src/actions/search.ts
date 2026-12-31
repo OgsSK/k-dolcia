@@ -29,7 +29,7 @@ export interface SuggestionsResult {
 
 function sanitize(s: string): string {
   // Retire les caractères qui perturbent ILIKE et .or()
-  return s.replace(/[%_\\,]/g, '').trim()
+  return s.replace(/[%_\\,()"'*:]/g, '').trim().slice(0, 80)
 }
 
 function mapProduct(p: any): SuggestionProduct | null {

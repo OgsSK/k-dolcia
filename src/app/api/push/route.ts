@@ -22,6 +22,15 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: 'Abonnement invalide' }, { status: 400 })
 
   const admin = createAdminClient()
+  // Un appareil déjà lié à un autre compte n'est jamais détourné
+  const { data: existing } = await admin
+    .from('push_subscriptions')
+    .select('user_id')
+    .eq('endpoint', parsed.data.endpoint)
+    .maybeSingle()
+  if (existing && existing.user_id !== user.id) {
+    await admin.from('push_subscriptions').delete().eq('endpoint', parsed.data.endpoint)
+  }
   const { error } = await admin.from('push_subscriptions').upsert(
     {
       user_id: user.id,

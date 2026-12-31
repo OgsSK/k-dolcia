@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { Header } from './header'
 import { BottomNav } from '@/components/ui/bottom-nav'
 import { StickyCart } from '@/components/ui/sticky-cart'
+import { clearOfflineData } from '@/lib/recently-viewed'
 
 type HeaderUser = React.ComponentProps<typeof Header>['user']
 
@@ -51,10 +52,13 @@ export function ChromeSnapshotWriter({ snapshot }: { snapshot: ChromeSnapshot })
   const raw = JSON.stringify(snapshot)
   useEffect(() => {
     if (localStorage.getItem(KEY) !== raw) {
+      // Session terminée ou autre compte : on oublie les fiches gardées de l'ancien compte
+      const prev = read()?.user
+      if (prev && prev.email !== snapshot.user?.email) clearOfflineData()
       localStorage.setItem(KEY, raw)
       window.dispatchEvent(new Event(EVT))
     }
-  }, [raw])
+  }, [raw, snapshot.user?.email])
   return null
 }
 

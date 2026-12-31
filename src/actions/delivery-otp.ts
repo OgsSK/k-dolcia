@@ -5,61 +5,12 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { generateOtp, OTP_ELIGIBLE_STATUSES } from '@/lib/delivery/otp'
-import { notifyAndEmail } from '@/lib/email/notify'
 
 export type OtpActionState =
   | { error: string }
   | { success: true }
   | { success: true; code: string }
   | null
-
-// ============================================================
-// GÉNÉRATION À L'ACCEPTATION
-// ============================================================
-
-export async function ensureDeliveryOtpForOrder(
-  orderId: string
-): Promise<string | null> {
-  const admin = createAdminClient()
-  const { data: order } = await admin
-    .from('orders')
-    .select('id, client_id, delivery_otp, order_number')
-    .eq('id', orderId)
-    .maybeSingle()
-
-  if (!order) return null
-  if (order.delivery_otp) return order.delivery_otp
-
-  const otp = generateOtp()
-  const { error } = await admin
-    .from('orders')
-    .update({
-      delivery_otp: otp,
-      delivery_otp_generated_at: new Date().toISOString(),
-      delivery_otp_attempts: 0,
-      delivery_otp_locked_until: null,
-    })
-    .eq('id', orderId)
-
-  if (error) {
-    console.error('[delivery-otp] generate failed:', error)
-    return null
-  }
-
-  try {
-    await notifyAndEmail({
-      userId: order.client_id,
-      type: 'delivery_otp_ready',
-      title: 'Code de récupération prêt',
-      body: `Votre commande ${order.order_number} est acceptée. Consultez votre code de remise dans la commande.`,
-      data: { href: `/compte/commandes/${orderId}`, order_id: orderId },
-    })
-  } catch (err) {
-    console.error('[delivery-otp] notify failed:', err)
-  }
-
-  return otp
-}
 
 // ============================================================
 // RÉGÉNÉRATION CÔTÉ CLIENT

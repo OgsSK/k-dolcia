@@ -95,12 +95,19 @@ function roleOf(ctx: { isAdmin: boolean; isSeller: boolean; isClient: boolean })
 // 1. CLIENT — Demande de remboursement
 // ============================================================
 
+// Pièces jointes : uniquement des fichiers de notre propre stockage
+const ATTACHMENT_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/refund-attachments/`
+const attachmentUrl = z
+  .string()
+  .url()
+  .refine((u) => u.startsWith(ATTACHMENT_PREFIX) && !u.includes('..'), 'Pièce jointe invalide')
+
 const requestSchema = z.object({
   orderId: z.string().uuid(),
   amount: z.number().min(0),
   category: z.string().min(1),
   reason: z.string().min(10, 'Décrivez le problème (10 caractères minimum)').max(2000),
-  attachments: z.array(z.string().url()).max(5).optional(),
+  attachments: z.array(attachmentUrl).max(5).optional(),
 })
 
 export async function requestRefundAction(
@@ -250,7 +257,7 @@ export async function requestRefundAction(
 const messageSchema = z.object({
   refundId: z.string().uuid(),
   message: z.string().min(1, 'Message requis').max(2000),
-  attachments: z.array(z.string().url()).max(5).optional(),
+  attachments: z.array(attachmentUrl).max(5).optional(),
 })
 
 export async function sendRefundMessageAction(

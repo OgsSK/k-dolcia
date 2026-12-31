@@ -1,5 +1,7 @@
 'use client'
 
+import { HumanCheckField } from '@/components/security/human-check-field'
+
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { MailCheck } from 'lucide-react'
@@ -158,6 +160,8 @@ export function SignupForm() {
             </p>
           )}
         </div>
+
+        <HumanCheckField action="signup" resetKey={state} />
 
         <Button
           type="submit"

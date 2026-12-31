@@ -5,7 +5,7 @@
 import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { ensureDeliveryOtpForOrder } from '@/actions/delivery-otp'
+import { ensureDeliveryOtpForOrder } from '@/lib/delivery/ensure-otp'
 import { autoAssignDriverIfPossible } from '@/lib/drivers/auto-assign'
 
 export type OrderActionState = { error: string } | { success: true } | null

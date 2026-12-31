@@ -1,5 +1,7 @@
 'use client'
 
+import { HumanCheckField } from '@/components/security/human-check-field'
+
 import { useActionState } from 'react'
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
@@ -58,6 +60,8 @@ export function ForgotPasswordForm() {
           autoComplete="email"
         />
       </div>
+
+      <HumanCheckField action="forgot" resetKey={state} />
 
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? 'Envoi...' : 'Envoyer le lien de réinitialisation'}

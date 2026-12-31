@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation'
 import { io } from 'next/cache'
 import { Star, MapPin, Phone } from 'lucide-react'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import {
   Card,
   CardContent,
@@ -101,7 +102,7 @@ export default async function OrderDetailPage({
       .select('phone')
       .eq('id', user.id)
       .maybeSingle(),
-    supabase
+    createAdminClient()
       .from('orders')
       .select(
         `

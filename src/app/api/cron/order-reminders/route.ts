@@ -1,6 +1,7 @@
 import { NextResponse, connection } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createNotification } from '@/lib/notifications'
+import { isAuthorizedCron } from '@/lib/cron-auth'
 
 // Appelé toutes les 5 minutes par Supabase (pg_cron) : relance les commandes non acceptées
 const STEPS = [
@@ -9,11 +10,7 @@ const STEPS = [
 ]
 
 async function authorized(request: Request) {
-  const auth = request.headers.get('authorization') ?? ''
-  if (process.env.CRON_SECRET && auth === `Bearer ${process.env.CRON_SECRET}`) return true
-  const admin = createAdminClient()
-  const { data } = await admin.from('app_secrets').select('value').eq('key', 'cron_token').maybeSingle()
-  return Boolean(data?.value) && auth === `Bearer ${data!.value}`
+  return isAuthorizedCron(request)
 }
 
 async function run(request: Request) {
