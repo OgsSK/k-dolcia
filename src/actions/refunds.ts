@@ -37,7 +37,7 @@ async function getRefundContext(refundId: string) {
       `
       *,
       orders (
-        id, order_number, client_id, store_id, total, commission_amount,
+        id, order_number, client_id, store_id, total, subtotal, discount_amount, commission_amount,
         stores ( id, seller_id, name )
       )
     `
@@ -569,13 +569,18 @@ export async function markRefundCompletedAction(
     }
   }
 
-  // Calcul commission remboursée (proportionnelle)
-  const approvedAmount = refund.approved_amount ?? 0
-  const totalOrder = order.total ?? 0
-  const commissionOrder = order.commission_amount ?? 0
+  // Commission annulée au prorata de la part produits remboursée
+  // (les frais de livraison ne portent pas de commission)
+  const approvedAmount = Number(refund.approved_amount ?? 0)
+  const commissionOrder = Number(order.commission_amount ?? 0)
+  const commissionBase =
+    Number(order.subtotal ?? 0) - Number(order.discount_amount ?? 0)
   const commissionRefunded =
-    totalOrder > 0
-      ? Math.round((approvedAmount / totalOrder) * commissionOrder * 100) / 100
+    commissionBase > 0
+      ? Math.min(
+          commissionOrder,
+          Math.round((Math.min(approvedAmount, commissionBase) / commissionBase) * commissionOrder)
+        )
       : 0
 
   await admin

@@ -212,6 +212,8 @@ export type Database = {
       }
       commission_payments: {
         Row: {
+          payer_name: string | null
+          payer_phone: string | null
           amount: number
           confirmed_at: string | null
           confirmed_by: string | null
@@ -228,6 +230,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          payer_name?: string | null
+          payer_phone?: string | null
           amount: number
           confirmed_at?: string | null
           confirmed_by?: string | null
@@ -243,6 +247,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          payer_name?: string | null
+          payer_phone?: string | null
           amount?: number
           confirmed_at?: string | null
           confirmed_by?: string | null
@@ -1997,6 +2003,10 @@ export type Database = {
       }
       seller_profiles: {
         Row: {
+          commission_invoice_period: string | null
+          commission_invoice_amount: number | null
+          commission_due_at: string | null
+          commission_pre_reminder_at: string | null
           activity_type: Database["public"]["Enums"]["seller_activity_type"]
           approved_at: string | null
           approved_by: string | null
@@ -2024,6 +2034,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          commission_invoice_period?: string | null
+          commission_invoice_amount?: number | null
+          commission_due_at?: string | null
+          commission_pre_reminder_at?: string | null
           activity_type: Database["public"]["Enums"]["seller_activity_type"]
           approved_at?: string | null
           approved_by?: string | null
@@ -2050,6 +2064,10 @@ export type Database = {
           verification_notes?: string | null
         }
         Update: {
+          commission_invoice_period?: string | null
+          commission_invoice_amount?: number | null
+          commission_due_at?: string | null
+          commission_pre_reminder_at?: string | null
           activity_type?: Database["public"]["Enums"]["seller_activity_type"]
           approved_at?: string | null
           approved_by?: string | null
@@ -2208,6 +2226,11 @@ export type Database = {
       }
       stores: {
         Row: {
+          commission_exempt: boolean
+          commission_exempt_since: string | null
+          commission_exempt_note: string | null
+          commission_suspended_at: string | null
+          commission_suspended_mode: string | null
           accepts_cash_on_delivery: boolean
           accepts_delivery: boolean | null
           accepts_online_payment: boolean
@@ -2256,6 +2279,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          commission_exempt?: boolean
+          commission_exempt_since?: string | null
+          commission_exempt_note?: string | null
+          commission_suspended_at?: string | null
+          commission_suspended_mode?: string | null
           accepts_cash_on_delivery?: boolean
           accepts_delivery?: boolean | null
           accepts_online_payment?: boolean
@@ -2303,6 +2331,11 @@ export type Database = {
           whatsapp_phone?: string | null
         }
         Update: {
+          commission_exempt?: boolean
+          commission_exempt_since?: string | null
+          commission_exempt_note?: string | null
+          commission_suspended_at?: string | null
+          commission_suspended_mode?: string | null
           accepts_cash_on_delivery?: boolean
           accepts_delivery?: boolean | null
           accepts_online_payment?: boolean
@@ -2545,6 +2578,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      commission_seller_summary: {
+        Args: { p_seller: string; p_cutoff: string }
+        Returns: {
+          billed_revenue: number
+          billed_commission: number
+          billed_refunded: number
+          current_revenue: number
+          current_commission: number
+          current_refunded: number
+          paid: number
+          pending: number
+          pending_count: number
+        }[]
+      }
       admin_delete_user_identities: {
         Args: { p_user_id: string }
         Returns: undefined

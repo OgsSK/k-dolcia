@@ -14,7 +14,7 @@ const TOC = [
   { id: 'obligations', label: '3. Obligations du vendeur' },
   { id: 'produits', label: '4. Produits autorisés et interdits' },
   { id: 'commission', label: '5. Commission' },
-  { id: 'versements', label: '6. Versements' },
+  { id: 'versements', label: '6. Paiement de la commission' },
   { id: 'moderation', label: '7. Modération' },
   { id: 'responsabilite', label: '8. Responsabilité' },
   { id: 'resiliation', label: '9. Résiliation' },
@@ -85,21 +85,30 @@ export default function CGVVendeurPage() {
 
       <h2 id="commission">5. Commission</h2>
       <p>
-        Une commission est prélevée sur chaque commande livrée. Le taux est
-        défini dans le contrat vendeur et peut varier selon les périodes
-        (offre de lancement, offre standard, offre premium).
+        Une commission est due sur chaque commande livrée, calculée sur le
+        montant des produits (hors frais de livraison). Le taux est figé au
+        moment de la commande et affiché dans l&apos;espace vendeur. Une
+        commande annulée, refusée ou remboursée n&apos;est pas facturée ; un
+        remboursement partiel annule la commission au prorata.
       </p>
       <p>
-        Le taux applicable est affiché dans l&apos;espace vendeur et rappelé
-        dans le récapitulatif de chaque commande.
+        K&apos;Dolcia peut accorder à certaines boutiques une exonération de
+        commission, applicable aux nouvelles commandes et à celles non encore
+        livrées.
       </p>
 
-      <h2 id="versements">6. Versements</h2>
+      <h2 id="versements">6. Paiement de la commission</h2>
       <p>
-        Les versements sont effectués périodiquement par l&apos;équipe
-        K&apos;Dolcia sur le compte Mobile Money ou bancaire fourni par le
-        vendeur. Le vendeur peut consulter son solde disponible et
-        l&apos;historique des versements depuis son espace.
+        Les clients paient directement le vendeur. Le 1er de chaque mois, le
+        vendeur reçoit le relevé des commissions du mois précédent, à régler
+        avant le 8 par Orange Money, puis à déclarer (montant, numéro, nom,
+        référence) depuis l&apos;espace Finances. Après validation par
+        K&apos;Dolcia, le solde est mis à jour.
+      </p>
+      <p>
+        Sans paiement à l&apos;échéance, des rappels sont envoyés ; le 15 du
+        mois, la boutique est masquée de la plateforme jusqu&apos;à
+        régularisation. Elle réapparaît dès la validation du paiement.
       </p>
 
       <h2 id="moderation">7. Modération</h2>

@@ -7,10 +7,8 @@ import { notifyAndEmail } from '@/lib/email/notify'
 import {
   paymentReminderTemplate,
   orderPaymentExpiredTemplate,
-  commissionInvoiceTemplate,
-  commissionOverdueReminderTemplate,
 } from '@/lib/email/templates'
-import { getSellerCommissionBalance } from '@/lib/seller/balance'
+import { runCommissionBilling } from '@/lib/commission/billing'
 import { getProviderLabel } from '@/lib/payment/providers'
 
 export const maxDuration = 60
@@ -18,16 +16,17 @@ export const maxDuration = 60
 const REMINDER_HOURS = 6
 const EXPIRE_HOURS = 24
 
-const DAYS_BEFORE_INVOICE = 30
-const DAYS_BEFORE_OVERDUE = 5
-const DAYS_BETWEEN_REMINDERS = 7
 
 export async function GET(request: Request) {
   await connection()
 
   const authHeader = request.headers.get('authorization')
   const expected = process.env.CRON_SECRET
-  const isCron = !expected || authHeader === `Bearer ${expected}`
+  // Sans CRON_SECRET, seul l'appel planifié Vercel est accepté
+  const isCron = expected
+    ? authHeader === `Bearer ${expected}`
+    : (request.headers.get('user-agent') ?? '').startsWith('vercel-cron')
+  if (!expected) console.warn('[cron] CRON_SECRET non défini')
 
   let isAdmin = false
   if (!isCron) {
@@ -68,6 +67,7 @@ export async function GET(request: Request) {
   let ordersCancelled = 0
   let invoicesSent = 0
   let overdueMarked = 0
+  let storesHidden = 0
 
   // ============================================================
   // 1. Rappels paiement H+6
@@ -230,176 +230,14 @@ export async function GET(request: Request) {
   }
 
   // ============================================================
-  // 3. Facturation commission mensuelle
+  // 3. Commissions : relevé du 1er, rappels, masquage automatique
   // ============================================================
   try {
-    const { data: sellers } = await admin
-      .from('seller_profiles')
-      .select(
-        `
-        id, user_id, business_name, approved_at,
-        commission_cycle_started_at,
-        commission_invoice_sent_at,
-        commission_overdue_since,
-        commission_last_reminder_at
-      `
-      )
-      .eq('status', 'approved')
-
-    for (const seller of sellers ?? []) {
-      try {
-        const balance = await getSellerCommissionBalance(seller.id)
-
-        if (balance.balance_due <= 0) {
-          if (
-            seller.commission_cycle_started_at ||
-            seller.commission_invoice_sent_at ||
-            seller.commission_overdue_since ||
-            seller.commission_last_reminder_at
-          ) {
-            await admin
-              .from('seller_profiles')
-              .update({
-                commission_cycle_started_at: null,
-                commission_invoice_sent_at: null,
-                commission_overdue_since: null,
-                commission_last_reminder_at: null,
-              })
-              .eq('id', seller.id)
-          }
-          continue
-        }
-
-        if (!seller.commission_cycle_started_at) {
-          await admin
-            .from('seller_profiles')
-            .update({
-              commission_cycle_started_at: now.toISOString(),
-            })
-            .eq('id', seller.id)
-          continue
-        }
-
-        const { count: pendingCount } = await admin
-          .from('commission_payments')
-          .select('id', { count: 'exact', head: true })
-          .eq('seller_id', seller.id)
-          .eq('status', 'pending')
-
-        if ((pendingCount ?? 0) > 0) continue
-
-        if (!seller.commission_invoice_sent_at) {
-          const cycleStart = new Date(seller.commission_cycle_started_at)
-          const daysSinceCycle = Math.floor(
-            (now.getTime() - cycleStart.getTime()) / (1000 * 60 * 60 * 24)
-          )
-
-          if (daysSinceCycle >= DAYS_BEFORE_INVOICE) {
-            const tpl = commissionInvoiceTemplate({
-              businessName: seller.business_name,
-              amount: balance.balance_due,
-            })
-
-            await notifyAndEmail({
-              userId: seller.user_id,
-              type: 'commission_invoice',
-              title: '💼 Commission à régler',
-              body: `Votre commission K'Dolcia de ${balance.balance_due.toLocaleString('fr-FR')} FCFA est due. Délai : 5 jours.`,
-              data: { href: '/vendeur/finances' },
-              email: tpl,
-            })
-
-            await admin
-              .from('seller_profiles')
-              .update({
-                commission_invoice_sent_at: now.toISOString(),
-              })
-              .eq('id', seller.id)
-
-            invoicesSent++
-          }
-          continue
-        }
-
-        const invoiceDate = new Date(seller.commission_invoice_sent_at)
-        const daysSinceInvoice = Math.floor(
-          (now.getTime() - invoiceDate.getTime()) / (1000 * 60 * 60 * 24)
-        )
-
-        if (daysSinceInvoice < DAYS_BEFORE_OVERDUE) continue
-
-        if (!seller.commission_overdue_since) {
-          await admin
-            .from('seller_profiles')
-            .update({
-              commission_overdue_since: now.toISOString(),
-            })
-            .eq('id', seller.id)
-
-          const { data: admins } = await admin
-            .from('user_profiles')
-            .select('id')
-            .in('role', ['admin', 'super_admin'])
-
-          for (const a of admins ?? []) {
-            await notifyAndEmail({
-              userId: a.id,
-              type: 'commission_overdue',
-              title: 'Commission en retard',
-              body: `${seller.business_name} — ${balance.balance_due.toLocaleString('fr-FR')} FCFA en retard.`,
-              data: {
-                href: '/admin/commissions?tab=overdue',
-              },
-            })
-          }
-
-          overdueMarked++
-          continue
-        }
-
-        const lastReminder = seller.commission_last_reminder_at
-          ? new Date(seller.commission_last_reminder_at)
-          : new Date(seller.commission_overdue_since)
-
-        const daysSinceReminder = Math.floor(
-          (now.getTime() - lastReminder.getTime()) / (1000 * 60 * 60 * 24)
-        )
-
-        if (daysSinceReminder >= DAYS_BETWEEN_REMINDERS) {
-          const daysOverdue = Math.floor(
-            (now.getTime() -
-              new Date(seller.commission_overdue_since).getTime()) /
-              (1000 * 60 * 60 * 24)
-          )
-
-          const tpl = commissionOverdueReminderTemplate({
-            businessName: seller.business_name,
-            amount: balance.balance_due,
-            daysOverdue,
-          })
-
-          await notifyAndEmail({
-            userId: seller.user_id,
-            type: 'commission_overdue_reminder',
-            title: '⏰ Commission toujours en retard',
-            body: `${balance.balance_due.toLocaleString('fr-FR')} FCFA en retard depuis ${daysOverdue} jour${daysOverdue > 1 ? 's' : ''}.`,
-            data: { href: '/vendeur/finances' },
-            email: tpl,
-          })
-
-          await admin
-            .from('seller_profiles')
-            .update({
-              commission_last_reminder_at: now.toISOString(),
-            })
-            .eq('id', seller.id)
-        }
-      } catch (err) {
-        errors.push(
-          `Commission billing ${seller.id}: ${(err as Error).message}`
-        )
-      }
-    }
+    const res = await runCommissionBilling(now)
+    invoicesSent = res.invoicesSent
+    overdueMarked = res.overdueMarked
+    storesHidden = res.storesHidden
+    errors.push(...res.errors)
   } catch (err) {
     errors.push(`Commission billing batch: ${(err as Error).message}`)
   }
@@ -410,6 +248,7 @@ export async function GET(request: Request) {
     ordersCancelled,
     invoicesSent,
     overdueMarked,
+    storesHidden,
     errors,
     timestamp: now.toISOString(),
   })

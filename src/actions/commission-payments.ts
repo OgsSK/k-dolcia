@@ -5,6 +5,10 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notifyAndEmail } from '@/lib/email/notify'
+import { requireAdmin } from '@/lib/commission/admin-guard'
+import { clearCommissionCycle, showSellerStores } from '@/lib/commission/visibility'
+import { getSellerCommissionBalance } from '@/lib/seller/balance'
+import { fcfa } from '@/lib/commission/config'
 
 export type CommissionPaymentState =
   | { error: string }
@@ -25,7 +29,12 @@ const schema = z.object({
     'cash',
     'other',
   ]),
-  reference: z.string().min(3, 'Référence requise').max(120),
+  reference: z.string().trim().min(4, 'Référence de transaction requise').max(120),
+  payer_name: z.string().trim().min(2, 'Nom de la personne qui a payé requis').max(120),
+  payer_phone: z
+    .string()
+    .trim()
+    .regex(/^[+\d][\d\s]{6,19}$/, 'Numéro utilisé pour payer invalide'),
   notes: z.string().max(500).optional().or(z.literal('')),
 })
 
@@ -37,6 +46,8 @@ export async function submitCommissionPaymentFormAction(
     amount: Number(formData.get('amount')),
     method: String(formData.get('method') ?? ''),
     reference: String(formData.get('reference') ?? ''),
+    payer_name: String(formData.get('payer_name') ?? ''),
+    payer_phone: String(formData.get('payer_phone') ?? ''),
     notes: String(formData.get('notes') ?? ''),
   })
 
@@ -61,19 +72,47 @@ export async function submitCommissionPaymentFormAction(
     return { error: 'Compte vendeur non actif' }
   }
 
-  const { error } = await admin.from('commission_payments').insert({
+  // Même référence déjà déclarée → doublon
+  const { count: dup } = await admin
+    .from('commission_payments')
+    .select('id', { count: 'exact', head: true })
+    .eq('seller_id', seller.id)
+    .ilike('reference', parsed.data.reference)
+    .in('status', ['pending', 'confirmed'])
+  if ((dup ?? 0) > 0) {
+    return { error: 'Cette référence a déjà été déclarée.' }
+  }
+
+  const { data: inserted, error } = await admin.from('commission_payments').insert({
     seller_id: seller.id,
-    amount: parsed.data.amount,
+    amount: Math.round(parsed.data.amount),
     method: parsed.data.method,
-    reference: parsed.data.reference.trim(),
+    reference: parsed.data.reference,
+    payer_name: parsed.data.payer_name,
+    payer_phone: parsed.data.payer_phone,
     notes: parsed.data.notes?.trim() || null,
     status: 'pending',
     created_by: user.id,
-  })
+  }).select('id').single()
 
-  if (error) {
+  if (error || !inserted) {
     console.error('[commission-payments] insert failed:', error)
     return { error: "Erreur lors de l'enregistrement" }
+  }
+
+  // Prévenir les admins qu'un paiement attend validation
+  const { data: admins } = await admin
+    .from('user_profiles')
+    .select('id')
+    .in('role', ['admin', 'super_admin'])
+  for (const a of admins ?? []) {
+    await notifyAndEmail({
+      userId: a.id,
+      type: 'commission_payment_submitted',
+      title: 'Paiement de commission à valider',
+      body: `${fcfa(parsed.data.amount)} déclaré (réf. ${parsed.data.reference}).`,
+      data: { href: '/admin/commissions?tab=pending', payment_id: inserted.id },
+    }).catch(() => {})
   }
 
   revalidatePath('/vendeur/finances')
@@ -84,30 +123,6 @@ export async function submitCommissionPaymentFormAction(
 // ============================================================
 // ADMIN — Confirmer un paiement
 // ============================================================
-
-async function requireAdmin() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { error: 'Non authentifié' } as const
-
-  const admin = createAdminClient()
-  const { data: profile } = await admin
-    .from('user_profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
-  if (
-    !profile ||
-    (profile.role !== 'admin' && profile.role !== 'super_admin')
-  ) {
-    return { error: 'Action réservée aux administrateurs' } as const
-  }
-
-  return { admin, user } as const
-}
 
 export async function confirmCommissionPaymentAction(
   paymentId: string
@@ -121,8 +136,7 @@ export async function confirmCommissionPaymentAction(
     .from('commission_payments')
     .select(
       `
-      id, amount, status, reference, method, seller_id, created_by,
-      seller_profiles ( business_name )
+      id, amount, status, reference, method, seller_id, created_by
     `
     )
     .eq('id', paymentId)
@@ -142,10 +156,18 @@ export async function confirmCommissionPaymentAction(
       updated_at: new Date().toISOString(),
     })
     .eq('id', paymentId)
+    .eq('status', 'pending')
 
   if (error) {
     console.error('[commission-payments] confirm failed:', error)
     return { error: 'Erreur lors de la confirmation' }
+  }
+
+  // Dette facturée soldée → fin des relances et boutique de nouveau visible
+  const balance = await getSellerCommissionBalance(payment.seller_id)
+  if (balance.due_now <= 0) {
+    await clearCommissionCycle(payment.seller_id)
+    await showSellerStores(payment.seller_id)
   }
 
   // Notifier le vendeur
@@ -164,8 +186,7 @@ export async function confirmCommissionPaymentAction(
     console.error('[commission-payments] notify failed:', err)
   }
 
-  revalidatePath('/admin/commissions')
-  revalidatePath('/vendeur/finances')
+  revalidatePath('/', 'layout')
   return { success: true }
 }
 
@@ -205,6 +226,7 @@ export async function rejectCommissionPaymentAction(
       updated_at: new Date().toISOString(),
     })
     .eq('id', paymentId)
+    .eq('status', 'pending')
 
   if (error) {
     console.error('[commission-payments] reject failed:', error)

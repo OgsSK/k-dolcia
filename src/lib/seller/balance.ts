@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { COMMISSION_RULES, addDays, daysBetween, monthStart } from '@/lib/commission/config'
 
 export interface SellerCommissionBalance {
   revenue: number
@@ -8,173 +9,122 @@ export interface SellerCommissionBalance {
   commission_net: number
   commission_paid: number
   balance_due: number
+  // Montant facturé (mois précédents) restant à payer
+  due_now: number
+  // Commission nette du mois en cours (facturée le 1er du mois prochain)
+  current_month: number
+  pending_amount: number
+  pending_count: number
 }
 
 export async function getSellerCommissionBalance(
-  sellerId: string
+  sellerId: string,
+  now: Date = new Date()
 ): Promise<SellerCommissionBalance> {
   const admin = createAdminClient()
+  const { data, error } = await admin
+    .rpc('commission_seller_summary', {
+      p_seller: sellerId,
+      p_cutoff: monthStart(now).toISOString(),
+    })
+    .single()
 
-  const { data: stores } = await admin
-    .from('stores')
-    .select('id')
-    .eq('seller_id', sellerId)
+  if (error) console.error('[balance] summary failed:', error)
+  const r: any = data ?? {}
+  const n = (k: string) => Number(r[k] ?? 0)
 
-  const storeIds = (stores ?? []).map((s: any) => s.id)
-
-  if (storeIds.length === 0) {
-    return {
-      revenue: 0,
-      commission_due: 0,
-      commission_refunded: 0,
-      commission_net: 0,
-      commission_paid: 0,
-      balance_due: 0,
-    }
-  }
-
-  const { data: orders } = await admin
-    .from('orders')
-    .select('id, subtotal, commission_amount')
-    .in('store_id', storeIds)
-    .in('status', ['completed', 'delivered'])
-
-  const orderIds = (orders ?? []).map((o: any) => o.id)
-  const revenue = (orders ?? []).reduce(
-    (s: number, o: any) => s + Number(o.subtotal ?? 0),
-    0
-  )
-  const commissionDue = (orders ?? []).reduce(
-    (s: number, o: any) => s + Number(o.commission_amount ?? 0),
-    0
-  )
-
-  let commissionRefunded = 0
-  if (orderIds.length > 0) {
-    const { data: refunds } = await admin
-      .from('refunds')
-      .select('commission_refunded')
-      .in('order_id', orderIds)
-      .eq('status', 'completed')
-
-    commissionRefunded = (refunds ?? []).reduce(
-      (s: number, r: any) => s + Number(r.commission_refunded ?? 0),
-      0
-    )
-  }
-
-  let commissionPaid = 0
-  try {
-    const { data: payments, error } = await admin
-      .from('commission_payments')
-      .select('amount')
-      .eq('seller_id', sellerId)
-      .eq('status', 'confirmed')
-
-    if (!error) {
-      commissionPaid = (payments ?? []).reduce(
-        (s: number, p: any) => s + Number(p.amount ?? 0),
-        0
-      )
-    }
-  } catch {
-    // table absente → 0
-  }
-
-  const commissionNet = commissionDue - commissionRefunded
-  const balanceDue = commissionNet - commissionPaid
+  const billedNet = n('billed_commission') - n('billed_refunded')
+  const currentNet = n('current_commission') - n('current_refunded')
+  const paid = n('paid')
+  const commissionNet = billedNet + currentNet
+  const total = commissionNet - paid
 
   return {
-    revenue,
-    commission_due: commissionDue,
-    commission_refunded: commissionRefunded,
+    revenue: n('billed_revenue') + n('current_revenue'),
+    commission_due: n('billed_commission') + n('current_commission'),
+    commission_refunded: n('billed_refunded') + n('current_refunded'),
     commission_net: commissionNet,
-    commission_paid: commissionPaid,
-    balance_due: balanceDue,
+    commission_paid: paid,
+    balance_due: Math.max(0, total),
+    due_now: Math.max(0, billedNet - paid),
+    // Un trop-perçu éventuel vient en déduction du mois en cours
+    current_month: Math.max(0, Math.min(currentNet, total)),
+    pending_amount: n('pending'),
+    pending_count: n('pending_count'),
   }
 }
 
-// ============================================================
-// NOUVEAU : statut commission (overdue, pending, cycle)
-// ============================================================
+export type CommissionState =
+  | 'exempt'
+  | 'clear'
+  | 'invoiced'
+  | 'overdue'
+  | 'suspended'
 
-export interface SellerCommissionStatus {
-  balance_due: number
+export interface SellerCommissionStatus extends SellerCommissionBalance {
+  state: CommissionState
+  exempt: boolean
+  suspended: boolean
+  suspended_mode: 'auto' | 'manual' | null
   is_overdue: boolean
-  days_overdue: number
   is_pending: boolean
-  cycle_started_at: string | null
-  invoice_sent_at: string | null
+  days_overdue: number
+  invoice_period: string | null
+  invoice_amount: number | null
+  due_at: string | null
+  suspend_at: string | null
   overdue_since: string | null
-  days_until_invoice: number | null
 }
 
 export async function getSellerCommissionStatus(
-  sellerId: string
+  sellerId: string,
+  now: Date = new Date()
 ): Promise<SellerCommissionStatus> {
   const admin = createAdminClient()
 
-  const { data: seller } = await admin
-    .from('seller_profiles')
-    .select(
-      'commission_cycle_started_at, commission_invoice_sent_at, commission_overdue_since'
-    )
-    .eq('id', sellerId)
-    .single()
+  const [{ data: seller }, { data: stores }, balance] = await Promise.all([
+    admin
+      .from('seller_profiles')
+      .select(
+        'commission_invoice_period, commission_invoice_amount, commission_due_at, commission_overdue_since'
+      )
+      .eq('id', sellerId)
+      .single(),
+    admin
+      .from('stores')
+      .select('commission_exempt, commission_suspended_at, commission_suspended_mode')
+      .eq('seller_id', sellerId),
+    getSellerCommissionBalance(sellerId, now),
+  ])
 
-  const balance = await getSellerCommissionBalance(sellerId)
+  const list = stores ?? []
+  const exempt = list.length > 0 && list.every((s: any) => s.commission_exempt)
+  const suspendedStore: any = list.find((s: any) => s.commission_suspended_at)
+  const dueAt = seller?.commission_due_at ? new Date(seller.commission_due_at) : null
+  const hasInvoice = balance.due_now > 0 && Boolean(dueAt)
+  const isOverdue = hasInvoice && dueAt!.getTime() < now.getTime()
 
-  if (balance.balance_due <= 0) {
-    return {
-      balance_due: 0,
-      is_overdue: false,
-      days_overdue: 0,
-      is_pending: false,
-      cycle_started_at: seller?.commission_cycle_started_at ?? null,
-      invoice_sent_at: seller?.commission_invoice_sent_at ?? null,
-      overdue_since: seller?.commission_overdue_since ?? null,
-      days_until_invoice: null,
-    }
-  }
-
-  const { count: pendingCount } = await admin
-    .from('commission_payments')
-    .select('id', { count: 'exact', head: true })
-    .eq('seller_id', sellerId)
-    .eq('status', 'pending')
-
-  const isPending = (pendingCount ?? 0) > 0
-  const isOverdue =
-    !isPending && Boolean(seller?.commission_overdue_since)
-
-  let daysOverdue = 0
-  if (isOverdue && seller?.commission_overdue_since) {
-    daysOverdue = Math.floor(
-      (Date.now() - new Date(seller.commission_overdue_since).getTime()) /
-        (1000 * 60 * 60 * 24)
-    )
-  }
-
-  let daysUntilInvoice: number | null = null
-  if (
-    !seller?.commission_invoice_sent_at &&
-    seller?.commission_cycle_started_at
-  ) {
-    const cycleStart = new Date(seller.commission_cycle_started_at)
-    const daysSince = Math.floor(
-      (Date.now() - cycleStart.getTime()) / (1000 * 60 * 60 * 24)
-    )
-    daysUntilInvoice = Math.max(0, 30 - daysSince)
-  }
+  let state: CommissionState = 'clear'
+  if (suspendedStore) state = 'suspended'
+  else if (isOverdue) state = 'overdue'
+  else if (hasInvoice) state = 'invoiced'
+  else if (exempt && balance.balance_due <= 0) state = 'exempt'
 
   return {
-    balance_due: balance.balance_due,
+    ...balance,
+    state,
+    exempt,
+    suspended: Boolean(suspendedStore),
+    suspended_mode: suspendedStore?.commission_suspended_mode ?? null,
     is_overdue: isOverdue,
-    days_overdue: daysOverdue,
-    is_pending: isPending,
-    cycle_started_at: seller?.commission_cycle_started_at ?? null,
-    invoice_sent_at: seller?.commission_invoice_sent_at ?? null,
-    overdue_since: seller?.commission_overdue_since ?? null,
-    days_until_invoice: daysUntilInvoice,
+    is_pending: balance.pending_count > 0,
+    days_overdue: isOverdue ? Math.max(1, daysBetween(dueAt!, now)) : 0,
+    invoice_period: hasInvoice ? seller?.commission_invoice_period ?? null : null,
+    invoice_amount: hasInvoice ? balance.due_now : null,
+    due_at: hasInvoice ? dueAt!.toISOString() : null,
+    suspend_at: hasInvoice
+      ? addDays(dueAt!, COMMISSION_RULES.suspendAfterDueDays).toISOString()
+      : null,
+    overdue_since: isOverdue ? dueAt!.toISOString() : null,
   }
 }

@@ -2,6 +2,8 @@
 
 'use server'
 
+import { computeCommission, getCommissionRate } from '@/lib/commission/rate'
+
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -14,44 +16,6 @@ import {
 import { validatePromoCodeAction } from '@/actions/promotions'
 
 export type OrderState = { error: string } | null
-
-async function getCommissionRate(
-  sellerId: string,
-  supabase: any
-): Promise<{ rate: number; isPromo: boolean }> {
-  const { data: settings } = await supabase
-    .from('commission_settings')
-    .select('rate, is_promotional, seller_id, starts_at, ends_at')
-    .eq('is_active', true)
-
-  const now = new Date()
-  const active = (settings ?? []).filter((s: any) => {
-    if (s.starts_at && new Date(s.starts_at) > now) return false
-    if (s.ends_at && new Date(s.ends_at) < now) return false
-    return true
-  })
-
-  const sellerSpecific = active.find((s: any) => s.seller_id === sellerId)
-  if (sellerSpecific) {
-    return { rate: sellerSpecific.rate, isPromo: sellerSpecific.is_promotional }
-  }
-
-  const global = active.find((s: any) => s.seller_id === null)
-  if (global) return { rate: global.rate, isPromo: global.is_promotional }
-
-  const { data: ps } = await supabase
-    .from('platform_settings')
-    .select('value')
-    .eq('key', 'default_commission_rate')
-    .maybeSingle()
-
-  if (ps?.value && typeof ps.value === 'object') {
-    const r = (ps.value as { rate?: unknown }).rate
-    if (typeof r === 'number') return { rate: r, isPromo: false }
-  }
-
-  return { rate: 10, isPromo: false }
-}
 
 export type PaymentMethod = 'cash_on_delivery' | 'online_transfer'
 
@@ -83,14 +47,17 @@ export async function createOrderAction(
         is_active, is_open, moderation_status,
         accepts_pickup, accepts_delivery,
         accepts_cash_on_delivery, accepts_online_payment,
-        mobile_money_number
+        mobile_money_number, commission_exempt, commission_suspended_at
       )
     `
     )
     .eq('user_id', user.id)
     .maybeSingle()
 
-  if (!cart || !cart.stores) return { error: 'Panier introuvable' }
+  if (!cart) return { error: 'Panier introuvable' }
+  if (!cart.stores || (cart.stores as any).commission_suspended_at) {
+    return { error: "Cette boutique n'est pas disponible pour le moment." }
+  }
   const store: any = cart.stores
 
   // Règle #1 : propriétaire
@@ -325,10 +292,15 @@ export async function createOrderAction(
   }
 
   // Commission
-  const commission = await getCommissionRate(store.seller_id, supabase)
+  const commission = await getCommissionRate(
+    store.seller_id,
+    Boolean(store.commission_exempt)
+  )
   const commissionBase = subtotal - discountAmount
-  const commissionAmount = Math.round(commissionBase * (commission.rate / 100))
-  const sellerNet = commissionBase - commissionAmount
+  const { amount: commissionAmount, sellerNet } = computeCommission(
+    commissionBase,
+    commission.rate
+  )
 
   // Total
   const total = subtotal + finalDeliveryFee - discountAmount

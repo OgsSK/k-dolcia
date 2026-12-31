@@ -47,6 +47,8 @@ interface Props {
     amount: number
     method: string
     reference: string
+    payer_name?: string | null
+    payer_phone?: string | null
     notes: string | null
     status: string
     rejection_reason: string | null
@@ -92,7 +94,7 @@ export function CommissionPaymentRow({ payment }: Props) {
   }
 
   return (
-    <div className="rounded-lg border border-cream-300 bg-white p-4 space-y-3">
+    <div className="rounded-lg border border-cream-300 bg-white p-4 space-y-3" data-testid={`commission-payment-row-${payment.id}`}>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -114,6 +116,12 @@ export function CommissionPaymentRow({ payment }: Props) {
             {METHOD_LABELS[payment.method] ?? payment.method} ·{' '}
             <span className="font-mono text-xs">{payment.reference}</span>
           </p>
+          {(payment.payer_name || payment.payer_phone) && (
+            <p className="text-xs text-ink-600 mt-0.5" data-testid="commission-payer-info">
+              Envoyé par {payment.payer_name ?? '—'}
+              {payment.payer_phone && ` · ${payment.payer_phone}`}
+            </p>
+          )}
           <p className="text-xs text-ink-400 mt-0.5">
             Déclaré le{' '}
             {new Date(payment.created_at).toLocaleString('fr-FR', {
@@ -149,6 +157,7 @@ export function CommissionPaymentRow({ payment }: Props) {
           <Button
             size="sm"
             onClick={handleConfirm}
+            data-testid="commission-confirm-button"
             disabled={isPending}
             className="bg-berry-600 hover:bg-berry-700"
           >
@@ -163,6 +172,7 @@ export function CommissionPaymentRow({ payment }: Props) {
             variant="outline"
             size="sm"
             onClick={() => setMode('reject')}
+            data-testid="commission-reject-button"
             disabled={isPending}
             className="text-danger-700 border-danger-200 hover:bg-danger-50"
           >
@@ -185,6 +195,7 @@ export function CommissionPaymentRow({ payment }: Props) {
               variant="danger"
               size="sm"
               onClick={handleReject}
+              data-testid="commission-reject-confirm-button"
               disabled={isPending || !reason.trim()}
             >
               {isPending ? (

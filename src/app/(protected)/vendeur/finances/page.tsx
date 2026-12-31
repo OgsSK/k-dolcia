@@ -1,57 +1,71 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
-import {
-  Wallet,
-  TrendingDown,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-} from 'lucide-react'
+import { CheckCircle2, Clock, XCircle, AlertCircle, Receipt, CalendarDays, Percent } from 'lucide-react'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Alert } from '@/components/ui/alert'
 import { Divider } from '@/components/ui/divider'
 import { CommissionPaymentForm } from '@/components/seller/commission-payment-form'
-import {
-  getSellerCommissionBalance,
-  getSellerCommissionStatus,
-} from '@/lib/seller/balance'
+import { CommissionStatusBanner } from '@/components/seller/commission-status-banner'
+import { getSellerCommissionStatus } from '@/lib/seller/balance'
+import { getCommissionRate } from '@/lib/commission/rate'
+import { COMMISSION_RULES, fcfa, formatDay, monthStart, nextMonthStart } from '@/lib/commission/config'
 
 export const metadata: Metadata = { title: 'Finances' }
 export const instant = false
 
-const paymentStatusLabels: Record<string, string> = {
-  pending: 'En attente de validation',
-  confirmed: 'Confirmé',
-  rejected: 'Rejeté',
-}
-
-const paymentStatusVariants: Record<
-  string,
-  'default' | 'success' | 'warning' | 'danger' | 'info'
-> = {
-  pending: 'warning',
-  confirmed: 'success',
-  rejected: 'danger',
+const paymentStatus: Record<string, { label: string; variant: 'warning' | 'success' | 'danger' }> = {
+  pending: { label: 'En vérification', variant: 'warning' },
+  confirmed: { label: 'Validé', variant: 'success' },
+  rejected: { label: 'Refusé', variant: 'danger' },
 }
 
 const methodLabels: Record<string, string> = {
   orange_money: 'Orange Money',
   moov_money: 'Moov Money',
   wave: 'Wave',
-  bank_transfer: 'Virement bancaire',
+  bank_transfer: 'Virement',
   cash: 'Espèces',
   other: 'Autre',
+}
+
+function Kpi({ icon, label, value, hint, testId }: { icon: React.ReactNode; label: string; value: string; hint: string; testId: string }) {
+  return (
+    <Card>
+      <CardContent className="py-4">
+        <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink-500">
+          {icon}
+          {label}
+        </p>
+        <p className="mt-2 text-2xl font-bold tabular-nums text-ink-900" data-testid={testId}>
+          {value}
+        </p>
+        <p className="mt-1 text-xs text-ink-500">{hint}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Calendar() {
+  const r = COMMISSION_RULES
+  const steps = [
+    { day: '1er', text: 'Relevé du mois précédent' },
+    { day: `${1 + r.paymentDays - r.preReminderDays}`, text: 'Rappel' },
+    { day: `${1 + r.paymentDays}`, text: 'Date limite de paiement' },
+    { day: `${1 + r.paymentDays + r.suspendAfterDueDays}`, text: 'Boutique masquée si impayé' },
+  ]
+  return (
+    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="commission-calendar">
+      {steps.map((s) => (
+        <li key={s.day} className="rounded-lg border border-cream-300 bg-white p-3">
+          <p className="text-lg font-bold text-berry-700">{s.day}</p>
+          <p className="text-xs text-ink-600">{s.text}</p>
+        </li>
+      ))}
+    </ol>
+  )
 }
 
 export default async function FinancesPage() {
@@ -69,221 +83,205 @@ export default async function FinancesPage() {
 
   if (!seller || seller.status !== 'approved') redirect('/vendeur')
 
-  // ✅ Solde commission (helper central)
-  const balance = await getSellerCommissionBalance(seller.id)
-
-  // ✅ Statut commission (overdue, pending, etc.)
-  const status = await getSellerCommissionStatus(seller.id)
-
-  // Historique des règlements
   const admin = createAdminClient()
-  const { data: paymentsRaw } = await admin
-    .from('commission_payments')
-    .select(
-      'id, amount, method, reference, notes, status, rejection_reason, confirmed_at, created_at'
-    )
-    .eq('seller_id', seller.id)
-    .order('created_at', { ascending: false })
+  const now = new Date()
+  const cutoff = monthStart(now)
+
+  const [status, { data: storesRaw }, { data: paymentsRaw }] = await Promise.all([
+    getSellerCommissionStatus(seller.id),
+    admin.from('stores').select('id, commission_exempt').eq('seller_id', seller.id),
+    admin
+      .from('commission_payments')
+      .select('id, amount, method, reference, payer_name, payer_phone, notes, status, rejection_reason, created_at')
+      .eq('seller_id', seller.id)
+      .order('created_at', { ascending: false }),
+  ])
+
+  const storeIds = (storesRaw ?? []).map((s) => s.id)
+  const exempt = status.exempt
+  const [rate, { data: ordersRaw }] = await Promise.all([
+    getCommissionRate(seller.id, exempt),
+    storeIds.length
+      ? admin
+          .from('orders')
+          .select('id, order_number, subtotal, discount_amount, commission_rate, commission_amount, delivered_at, completed_at, updated_at, refunds ( commission_refunded, status )')
+          .in('store_id', storeIds)
+          .in('status', ['delivered', 'completed'])
+          .order('updated_at', { ascending: false })
+          .limit(40)
+      : Promise.resolve({ data: [] as any[] }),
+  ])
 
   const payments = paymentsRaw ?? []
+  const orders = (ordersRaw ?? []).map((o: any) => {
+    const doneAt = new Date(o.completed_at ?? o.delivered_at ?? o.updated_at)
+    const refunded = (o.refunds ?? [])
+      .filter((r: any) => r.status === 'completed')
+      .reduce((s: number, r: any) => s + Number(r.commission_refunded ?? 0), 0)
+    return {
+      ...o,
+      doneAt,
+      refunded,
+      billed: doneAt < cutoff,
+      net: Number(o.commission_amount ?? 0) - refunded,
+    }
+  })
+
+  const payAmount = status.due_now > 0 ? status.due_now : status.balance_due
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 lg:px-8 space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-ink-900">Finances</h1>
-        <p className="text-sm text-ink-500 mt-1">
-          Suivi de vos ventes et de votre commission K&apos;Dolcia
-        </p>
+        <p className="text-sm text-ink-500 mt-1">Votre commission K&apos;Dolcia, mois par mois</p>
       </div>
 
-      {/* ===== Alerte retard ===== */}
-      {status.is_overdue && (
-        <Alert variant="danger">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <div className="text-sm">
-              <p className="font-medium">
-                ⚠️ Commission en retard de {status.days_overdue} jour
-                {status.days_overdue > 1 ? 's' : ''}
-              </p>
-              <p className="text-ink-700 mt-0.5">
-                Réglez votre commission au plus vite pour éviter la suspension
-                de votre boutique.
-              </p>
-            </div>
-          </div>
-        </Alert>
-      )}
+      <CommissionStatusBanner status={status} />
 
-      {/* ===== Carte principale : commission à régler ===== */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Kpi
+          icon={<Receipt className="h-3.5 w-3.5" />}
+          label="À payer maintenant"
+          value={fcfa(status.due_now)}
+          hint={status.due_at ? `Avant le ${formatDay(status.due_at)}` : 'Rien à régler pour le moment'}
+          testId="finances-due-now"
+        />
+        <Kpi
+          icon={<CalendarDays className="h-3.5 w-3.5" />}
+          label="Mois en cours"
+          value={fcfa(status.current_month)}
+          hint={`Sera facturé le ${formatDay(nextMonthStart(now))}`}
+          testId="finances-current-month"
+        />
+        <Kpi
+          icon={<Percent className="h-3.5 w-3.5" />}
+          label="Votre taux"
+          value={exempt ? 'Offert' : `${rate.rate} %`}
+          hint={exempt ? 'Aucune commission sur vos ventes' : 'Sur le montant des produits (hors livraison)'}
+          testId="finances-rate"
+        />
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Wallet className="h-4 w-4 text-berry-600" />
-            Commission à régler
-          </CardTitle>
+          <CardTitle className="text-base">Comment ça marche</CardTitle>
+          <CardDescription>
+            La commission n&apos;est due que sur les commandes livrées. Une commande annulée, refusée
+            ou remboursée n&apos;est pas facturée.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex justify-between text-sm">
-            <span className="text-ink-500">
-              CA brut total (commandes livrées)
-            </span>
-            <span className="font-medium text-ink-900 tabular-nums">
-              {balance.revenue.toLocaleString('fr-FR')} F
-            </span>
-          </div>
-
-          <div className="flex justify-between text-sm">
-            <span className="text-ink-500 flex items-center gap-1">
-              <TrendingDown className="h-3.5 w-3.5 text-danger-600" />
-              Commission K&apos;Dolcia (théorique)
-            </span>
-            <span className="font-medium text-danger-600 tabular-nums">
-              −{balance.commission_due.toLocaleString('fr-FR')} F
-            </span>
-          </div>
-
-          {balance.commission_refunded > 0 && (
-            <div className="flex justify-between text-sm">
-              <span className="text-ink-500 flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success-600" />
-                Commission annulée (remboursements)
-              </span>
-              <span className="font-medium text-success-700 tabular-nums">
-                +{balance.commission_refunded.toLocaleString('fr-FR')} F
-              </span>
-            </div>
-          )}
-
-          <Divider />
-
-          <div className="flex justify-between">
-            <span className="font-semibold text-ink-900">
-              Commission nette
-            </span>
-            <span className="font-bold text-ink-900 text-lg tabular-nums">
-              {balance.commission_net.toLocaleString('fr-FR')} F
-            </span>
-          </div>
-
-          <div className="flex justify-between text-sm">
-            <span className="text-ink-500">Déjà réglé</span>
-            <span className="text-ink-700 tabular-nums">
-              {balance.commission_paid.toLocaleString('fr-FR')} F
-            </span>
-          </div>
-
-          <Divider />
-
-          <div className="flex justify-between items-baseline pt-1">
-            <span className="font-semibold text-berry-700">
-              Reste à régler
-            </span>
-            <span className="font-bold text-berry-700 text-2xl tabular-nums">
-              {balance.balance_due.toLocaleString('fr-FR')} F
-            </span>
-          </div>
-
-          <p className="text-xs text-ink-400 pt-1">
-            Réglez votre commission via le formulaire ci-dessous. Notre équipe
-            validera votre paiement sous 24-48h. Une fois confirmé, votre solde
-            est mis à jour automatiquement.
-          </p>
+        <CardContent>
+          <Calendar />
         </CardContent>
       </Card>
 
-      {/* ===== Formulaire règlement ===== */}
-      {balance.balance_due > 0 && (
+      {payAmount > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Régler ma commission</CardTitle>
             <CardDescription>
-              Déclarez le paiement que vous avez effectué (montant, méthode,
-              référence)
+              {status.due_now > 0
+                ? 'Payez puis déclarez votre paiement pour que nous le validions.'
+                : 'Vous pouvez aussi payer en avance le mois en cours.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <CommissionPaymentForm
-              suggestedAmount={balance.balance_due}
-            />
+            <CommissionPaymentForm suggestedAmount={payAmount} />
           </CardContent>
         </Card>
       )}
 
-      {/* ===== Historique ===== */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">
-            Historique des règlements
-          </CardTitle>
-          <CardDescription>
-            Tous les paiements que vous avez déclarés
-          </CardDescription>
+          <CardTitle className="text-base">Détail par commande</CardTitle>
+          <CardDescription>Les 40 dernières commandes livrées</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {orders.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink-400">Aucune commande livrée pour le moment</p>
+          ) : (
+            <div className="divide-y divide-cream-200" data-testid="finances-orders-list">
+              {orders.map((o) => (
+                <div key={o.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium text-ink-900">{o.order_number}</p>
+                    <p className="text-xs text-ink-500">
+                      Livrée le {formatDay(o.doneAt)} · {fcfa(Number(o.subtotal) - Number(o.discount_amount ?? 0))} ·{' '}
+                      {Number(o.commission_rate ?? 0)} %
+                      {o.refunded > 0 && ` · ${fcfa(o.refunded)} annulés (remboursement)`}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-semibold tabular-nums text-ink-900">{fcfa(o.net)}</p>
+                    <Badge variant={o.billed ? 'default' : 'info'} className="text-[10px]">
+                      {o.billed ? 'Facturée' : 'Mois en cours'}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <Divider className="my-3" />
+          <div className="grid grid-cols-2 gap-y-1 text-sm">
+            <span className="text-ink-500">Ventes livrées (total)</span>
+            <span className="text-right tabular-nums">{fcfa(status.revenue)}</span>
+            <span className="text-ink-500">Commission totale</span>
+            <span className="text-right tabular-nums">{fcfa(status.commission_due)}</span>
+            <span className="text-ink-500">Annulée (remboursements)</span>
+            <span className="text-right tabular-nums text-success-700">−{fcfa(status.commission_refunded)}</span>
+            <span className="text-ink-500">Déjà payé</span>
+            <span className="text-right tabular-nums text-success-700">−{fcfa(status.commission_paid)}</span>
+            <span className="font-semibold text-ink-900">Solde total</span>
+            <span className="text-right font-bold tabular-nums" data-testid="finances-total-balance">
+              {fcfa(status.balance_due)}
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Mes paiements</CardTitle>
         </CardHeader>
         <CardContent>
           {payments.length === 0 ? (
-            <div className="text-center py-8 text-sm text-ink-400">
-              Aucun règlement déclaré pour le moment
-            </div>
+            <p className="py-6 text-center text-sm text-ink-400">Aucun paiement déclaré</p>
           ) : (
-            <div className="space-y-2">
-              {payments.map((p: any) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-lg border border-cream-300 bg-white"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-ink-900 text-sm tabular-nums">
-                        {p.amount.toLocaleString('fr-FR')} F
-                      </span>
-                      <Badge
-                        variant={paymentStatusVariants[p.status] ?? 'default'}
-                        className="text-[10px]"
-                      >
-                        {paymentStatusLabels[p.status] ?? p.status}
-                      </Badge>
+            <div className="space-y-2" data-testid="finances-payments-list">
+              {payments.map((p: any) => {
+                const st = paymentStatus[p.status] ?? paymentStatus.pending
+                return (
+                  <div key={p.id} className="flex items-center justify-between gap-3 rounded-lg border border-cream-300 bg-white p-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium text-sm tabular-nums text-ink-900">{fcfa(p.amount)}</span>
+                        <Badge variant={st.variant} className="text-[10px]">{st.label}</Badge>
+                      </div>
+                      <p className="text-xs text-ink-500 mt-0.5">
+                        {methodLabels[p.method] ?? p.method} · réf. {p.reference} ·{' '}
+                        {new Date(p.created_at).toLocaleDateString('fr-FR')}
+                      </p>
+                      {p.status === 'rejected' && p.rejection_reason && (
+                        <p className="text-xs text-danger-600 mt-0.5">Motif : {p.rejection_reason}</p>
+                      )}
                     </div>
-                    <p className="text-xs text-ink-500 mt-0.5">
-                      {methodLabels[p.method] ?? p.method}
-                      {p.reference && ` · ${p.reference}`} ·{' '}
-                      {new Date(p.created_at).toLocaleDateString('fr-FR')}
-                    </p>
-                    {p.status === 'rejected' && p.rejection_reason && (
-                      <p className="text-xs text-danger-600 mt-0.5">
-                        Motif du rejet : {p.rejection_reason}
-                      </p>
-                    )}
-                    {p.notes && (
-                      <p className="text-xs text-ink-500 mt-0.5 italic">
-                        {p.notes}
-                      </p>
-                    )}
+                    {p.status === 'confirmed' && <CheckCircle2 className="h-5 w-5 text-success-600 shrink-0" />}
+                    {p.status === 'pending' && <Clock className="h-5 w-5 text-warning-600 shrink-0" />}
+                    {p.status === 'rejected' && <XCircle className="h-5 w-5 text-danger-600 shrink-0" />}
                   </div>
-                  {p.status === 'confirmed' && (
-                    <CheckCircle2 className="h-5 w-5 text-success-600 shrink-0" />
-                  )}
-                  {p.status === 'pending' && (
-                    <Clock className="h-5 w-5 text-warning-600 shrink-0" />
-                  )}
-                  {p.status === 'rejected' && (
-                    <XCircle className="h-5 w-5 text-danger-600 shrink-0" />
-                  )}
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* ===== Note pédagogique ===== */}
       <div className="rounded-xl border border-cream-300 bg-cream-50 p-4 text-sm text-ink-600 flex items-start gap-2">
         <AlertCircle className="h-4 w-4 text-ink-400 shrink-0 mt-0.5" />
         <p>
-          La commission est calculée au moment de chaque commande (figée pour
-          cette commande). Les remboursements annulent automatiquement la
-          commission correspondante. Vous ne payez que ce que vous devez
-          réellement à K&apos;Dolcia.
+          Le taux est fixé au moment de chaque commande. Si une commande livrée est ensuite
+          remboursée, la commission correspondante est annulée automatiquement et déduite de votre
+          prochain relevé.
         </p>
       </div>
     </div>

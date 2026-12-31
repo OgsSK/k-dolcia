@@ -1,3 +1,4 @@
+import { COMMISSION_PAYMENT } from '@/lib/commission/config'
 // src/lib/email/templates.ts
 
 import { buildUrl } from './client'
@@ -971,89 +972,135 @@ export function refundCompletedTemplate(data: {
 
 // ===== Commission à régler (facture envoyée) =====
 
+function commissionEmail(data: {
+  businessName: string
+  paragraphs: string[]
+  amount?: number
+  amountLabel?: string
+  showPayment?: boolean
+}): string {
+  const p = (t: string) =>
+    `<p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:${BRAND.inkBody};">${t}</p>`
+  const amountBlock =
+    data.amount !== undefined
+      ? `<div style="background:${BRAND.cream};border-radius:10px;padding:16px;margin:16px 0;text-align:center;">
+  <p style="margin:0;font-size:14px;color:${BRAND.inkBody};">${escapeHtml(data.amountLabel ?? 'Montant à régler')}</p>
+  <p style="margin:8px 0 0 0;font-size:28px;font-weight:700;color:${BRAND.ink};">${Math.round(data.amount).toLocaleString('fr-FR')} FCFA</p>
+</div>`
+      : ''
+  const payBlock = data.showPayment
+    ? p(
+        `<strong>Comment payer :</strong> envoyez le montant par <strong>${COMMISSION_PAYMENT.provider}</strong> au <strong>${COMMISSION_PAYMENT.number}</strong> (${escapeHtml(COMMISSION_PAYMENT.holder)}), puis déclarez votre paiement dans votre espace <strong>Finances</strong> avec la référence reçue par SMS.`
+      )
+    : ''
+  return [
+    p(`Bonjour ${escapeHtml(data.businessName)},`),
+    ...data.paragraphs.map(p),
+    amountBlock,
+    payBlock,
+  ].join('\n')
+}
+
 export function commissionInvoiceTemplate(data: {
   businessName: string
   amount: number
+  periodLabel: string
+  dueDate: string
 }): { subject: string; html: string } {
-  const body = `
-<p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:${BRAND.inkBody};">
-  Bonjour ${escapeHtml(data.businessName)},
-</p>
-
-<p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:${BRAND.inkBody};">
-  Votre commission K'Dolcia pour la période écoulée est maintenant due.
-</p>
-
-<div style="background:${BRAND.cream};border-radius:10px;padding:16px;margin:16px 0;text-align:center;">
-  <p style="margin:0;font-size:14px;color:${BRAND.inkBody};">Montant à régler</p>
-  <p style="margin:8px 0 0 0;font-size:28px;font-weight:700;color:${BRAND.ink};">${data.amount.toLocaleString(
-    'fr-FR'
-  )} FCFA</p>
-</div>
-
-<p style="margin:16px 0 0 0;font-size:15px;line-height:1.6;color:${BRAND.inkBody};">
-  Merci de régler votre commission dans un délai de <strong>5 jours</strong>. Passé ce délai, votre compte sera marqué en retard et pourra être suspendu.
-</p>
-
-<p style="margin:16px 0 0 0;font-size:15px;line-height:1.6;color:${BRAND.inkBody};">
-  Pour régler : rendez-vous dans votre espace <strong>Finances</strong>, cliquez sur « Régler ma commission » et déclarez votre paiement (montant, méthode, référence).
-</p>
-`
-
   return {
-    subject: `Commission K'Dolcia à régler — ${data.amount.toLocaleString(
-      'fr-FR'
-    )} FCFA`,
+    subject: `Votre relevé de commission K'Dolcia — ${data.periodLabel}`,
     html: basicEmailTemplate({
-      title: 'Commission à régler',
-      body,
-      cta: {
-        label: 'Régler ma commission',
-        url: '/vendeur/finances',
-      },
+      title: 'Commission du mois',
+      body: commissionEmail({
+        businessName: data.businessName,
+        paragraphs: [
+          `Voici le montant de votre commission K'Dolcia (commandes livrées jusqu'à fin ${escapeHtml(data.periodLabel)}, remboursements et paiements déjà déduits).`,
+          `Merci de régler <strong>avant le ${escapeHtml(data.dueDate)}</strong> pour que votre boutique reste visible sur K'Dolcia.`,
+        ],
+        amount: data.amount,
+        showPayment: true,
+      }),
+      cta: { label: 'Régler ma commission', url: '/vendeur/finances' },
     }),
   }
 }
 
-// ===== Rappel commission en retard =====
-
-export function commissionOverdueReminderTemplate(data: {
+export function commissionReminderTemplate(data: {
   businessName: string
   amount: number
-  daysOverdue: number
+  dueDate: string
+  suspendDate: string
+  overdue: boolean
 }): { subject: string; html: string } {
-  const body = `
-<p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:${BRAND.inkBody};">
-  Bonjour ${escapeHtml(data.businessName)},
-</p>
-
-<p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:${BRAND.inkBody};">
-  <strong>Rappel :</strong> votre commission K'Dolcia de <strong>${data.amount.toLocaleString(
-    'fr-FR'
-  )} FCFA</strong> est en retard depuis <strong>${data.daysOverdue} jour${
-    data.daysOverdue > 1 ? 's' : ''
-  }</strong>.
-</p>
-
-<p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:${BRAND.inkBody};">
-  Sans règlement, votre boutique pourra être <strong>suspendue</strong> par notre équipe. Merci de régulariser votre situation dans les plus brefs délais.
-</p>
-`
-
+  const paragraphs = data.overdue
+    ? [
+        `<strong>Votre commission n'a pas encore été réglée</strong> (échéance dépassée le ${escapeHtml(data.dueDate)}).`,
+        `Sans paiement, votre boutique sera <strong>masquée de K'Dolcia le ${escapeHtml(data.suspendDate)}</strong> : les clients ne pourront plus la voir ni commander.`,
+      ]
+    : [
+        `Petit rappel : votre commission est à régler <strong>avant le ${escapeHtml(data.dueDate)}</strong>.`,
+      ]
   return {
-    subject: `Rappel : commission en retard — ${data.amount.toLocaleString(
-      'fr-FR'
-    )} FCFA`,
+    subject: data.overdue
+      ? `Commission en retard — ${Math.round(data.amount).toLocaleString('fr-FR')} FCFA`
+      : `Rappel : commission à régler avant le ${data.dueDate}`,
     html: basicEmailTemplate({
-      title: 'Commission en retard',
-      body,
-      cta: {
-        label: 'Régler maintenant',
-        url: '/vendeur/finances',
-      },
+      title: data.overdue ? 'Commission en retard' : 'Rappel de paiement',
+      body: commissionEmail({
+        businessName: data.businessName,
+        paragraphs,
+        amount: data.amount,
+        showPayment: true,
+      }),
+      cta: { label: 'Régler maintenant', url: '/vendeur/finances' },
     }),
   }
 }
+
+export function commissionSuspendedTemplate(data: {
+  businessName: string
+  amount: number
+  manual: boolean
+}): { subject: string; html: string } {
+  return {
+    subject: "Votre boutique est masquée sur K'Dolcia",
+    html: basicEmailTemplate({
+      title: 'Boutique masquée',
+      body: commissionEmail({
+        businessName: data.businessName,
+        paragraphs: [
+          data.manual
+            ? "Votre boutique a été masquée par l'équipe K'Dolcia en raison d'une commission impayée."
+            : "Votre commission n'ayant pas été réglée dans les délais, votre boutique est maintenant <strong>masquée</strong> : les clients ne la voient plus.",
+          "Vous gardez l'accès à votre espace vendeur. Dès que votre paiement est validé, votre boutique réapparaît.",
+        ],
+        amount: data.amount,
+        amountLabel: 'Montant dû',
+        showPayment: true,
+      }),
+      cta: { label: 'Régler ma commission', url: '/vendeur/finances' },
+    }),
+  }
+}
+
+export function commissionRestoredTemplate(data: {
+  businessName: string
+}): { subject: string; html: string } {
+  return {
+    subject: "Votre boutique est de nouveau visible sur K'Dolcia",
+    html: basicEmailTemplate({
+      title: 'Boutique de nouveau visible',
+      body: commissionEmail({
+        businessName: data.businessName,
+        paragraphs: [
+          'Merci ! Votre situation est à jour et votre boutique est de nouveau visible par les clients.',
+        ],
+      }),
+      cta: { label: 'Mon espace vendeur', url: '/vendeur' },
+    }),
+  }
+}
+
 // ===== Invitation livreur =====
 
 export function driverInvitationTemplate(data: {

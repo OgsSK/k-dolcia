@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { Loader2, Send } from 'lucide-react'
+import { Check, Copy, Loader2, Send, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,6 +11,7 @@ import {
   submitCommissionPaymentFormAction,
   type CommissionPaymentState,
 } from '@/actions/commission-payments'
+import { COMMISSION_PAYMENT } from '@/lib/commission/config'
 
 const METHODS = [
   { value: 'orange_money', label: 'Orange Money' },
@@ -21,110 +22,166 @@ const METHODS = [
   { value: 'other', label: 'Autre' },
 ]
 
-interface Props {
-  suggestedAmount: number
+function PaymentSteps({ amount }: { amount: number }) {
+  const [copied, setCopied] = useState(false)
+  const copy = () => {
+    navigator.clipboard?.writeText(COMMISSION_PAYMENT.number.replace(/\s/g, ''))
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <div
+      className="rounded-xl border border-honey-200 bg-honey-50 p-4"
+      data-testid="commission-payment-instructions"
+    >
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink-900">
+        <Smartphone className="h-4 w-4 text-berry-600" />
+        Payer par {COMMISSION_PAYMENT.provider}
+      </p>
+      <ol className="mt-3 space-y-2 text-sm text-ink-700 list-decimal pl-5">
+        <li>
+          Envoyez <strong className="tabular-nums">{amount.toLocaleString('fr-FR')} FCFA</strong> au
+          numéro ci-dessous ({COMMISSION_PAYMENT.holder}).
+        </li>
+        <li>Notez la référence de transaction reçue par SMS.</li>
+        <li>Remplissez le formulaire : nous validons sous 24 à 48 h.</li>
+      </ol>
+      <button
+        type="button"
+        onClick={copy}
+        data-testid="commission-copy-number-button"
+        className="mt-3 inline-flex items-center gap-2 rounded-lg border border-cream-300 bg-white px-3 py-2 text-base font-bold tabular-nums text-ink-900 transition-transform active:scale-95"
+      >
+        {COMMISSION_PAYMENT.number}
+        {copied ? (
+          <Check className="h-4 w-4 text-success-600" />
+        ) : (
+          <Copy className="h-4 w-4 text-ink-400" />
+        )}
+      </button>
+    </div>
+  )
 }
 
-export function CommissionPaymentForm({ suggestedAmount }: Props) {
-  const [state, formAction, pending] = useActionState<
-    CommissionPaymentState,
-    FormData
-  >(submitCommissionPaymentFormAction, null)
-
-  const [amount, setAmount] = useState(
-    String(suggestedAmount > 0 ? suggestedAmount : '')
+export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: number }) {
+  const [state, formAction, pending] = useActionState<CommissionPaymentState, FormData>(
+    submitCommissionPaymentFormAction,
+    null
   )
+  const [amount, setAmount] = useState(String(suggestedAmount > 0 ? suggestedAmount : ''))
+
+  if (state && 'success' in state) {
+    return (
+      <Alert variant="success" data-testid="commission-payment-success">
+        Paiement déclaré. Notre équipe le vérifie et vous serez notifié dès sa validation.
+      </Alert>
+    )
+  }
 
   return (
-    <form action={formAction} className="space-y-3">
-      {state && 'error' in state && (
-        <Alert variant="danger">{state.error}</Alert>
-      )}
-      {state && 'success' in state && (
-        <Alert variant="success">
-          ✅ Paiement déclaré. En attente de validation par notre équipe.
-        </Alert>
-      )}
+    <div className="space-y-4">
+      <PaymentSteps amount={Number(amount) || suggestedAmount} />
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="amount" className="text-sm">
-            Montant réglé (FCFA) *
-          </Label>
-          <Input
-            id="amount"
-            name="amount"
-            type="number"
-            min={1}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-          />
-          {suggestedAmount > 0 && (
-            <p className="text-xs text-ink-400">
-              Solde actuel : {suggestedAmount.toLocaleString('fr-FR')} F
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="method" className="text-sm">
-            Méthode *
-          </Label>
-          <select
-            id="method"
-            name="method"
-            required
-            className="h-10 w-full rounded-md border border-cream-300 bg-white px-3 text-sm text-ink-900 focus:outline-none focus:ring-2 focus:ring-berry-500"
-          >
-            <option value="">— Choisir —</option>
-            {METHODS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="reference" className="text-sm">
-          Référence de transaction *
-        </Label>
-        <Input
-          id="reference"
-          name="reference"
-          placeholder="Ex : OM-2026-123456"
-          required
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="notes" className="text-sm">
-          Notes (optionnel)
-        </Label>
-        <Textarea
-          id="notes"
-          name="notes"
-          rows={2}
-          maxLength={500}
-          placeholder="Précisions éventuelles..."
-        />
-      </div>
-
-      <Button type="submit" disabled={pending}>
-        {pending ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Envoi...
-          </>
-        ) : (
-          <>
-            <Send className="h-4 w-4" />
-            Déclarer mon règlement
-          </>
+      <form action={formAction} className="space-y-3" data-testid="commission-payment-form">
+        {state && 'error' in state && (
+          <Alert variant="danger" data-testid="commission-payment-error">
+            {state.error}
+          </Alert>
         )}
-      </Button>
-    </form>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="amount">Montant envoyé (FCFA) *</Label>
+            <Input
+              id="amount"
+              name="amount"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              data-testid="commission-amount-input"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="method">Moyen de paiement *</Label>
+            <select
+              id="method"
+              name="method"
+              defaultValue="orange_money"
+              required
+              data-testid="commission-method-select"
+              className="h-10 w-full rounded-md border border-cream-300 bg-white px-3 text-sm text-ink-900 focus:outline-none focus:ring-2 focus:ring-berry-500"
+            >
+              {METHODS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="payer_phone">Numéro qui a envoyé l&apos;argent *</Label>
+            <Input
+              id="payer_phone"
+              name="payer_phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="+223 70 00 00 00"
+              required
+              data-testid="commission-payer-phone-input"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="payer_name">Nom du titulaire du compte *</Label>
+            <Input
+              id="payer_name"
+              name="payer_name"
+              placeholder="Ex : Aminata Traoré"
+              required
+              data-testid="commission-payer-name-input"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="reference">Référence de la transaction (SMS) *</Label>
+          <Input
+            id="reference"
+            name="reference"
+            placeholder="Ex : PP241231.1234.A12345"
+            required
+            data-testid="commission-reference-input"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="notes">Message (optionnel)</Label>
+          <Textarea
+            id="notes"
+            name="notes"
+            rows={2}
+            maxLength={500}
+            placeholder="Précisions éventuelles…"
+            data-testid="commission-notes-input"
+          />
+        </div>
+
+        <Button type="submit" disabled={pending} data-testid="commission-payment-submit-button">
+          {pending ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Envoi…
+            </>
+          ) : (
+            <>
+              <Send className="h-4 w-4" />
+              Déclarer mon paiement
+            </>
+          )}
+        </Button>
+      </form>
+    </div>
   )
 }

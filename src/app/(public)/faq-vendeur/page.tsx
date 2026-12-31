@@ -26,7 +26,7 @@ const FAQ_ITEMS = [
   {
     question: "Quelle est la commission K'Dolcia ?",
     answer:
-      "La commission est de 10 % du sous-total des commandes livrées par défaut. Une offre de lancement à 5 % peut s'appliquer aux nouveaux vendeurs. Le taux applicable est affiché dans votre espace vendeur et dans chaque détail de commande.",
+      "La commission est de 10 % du sous-total des commandes livrées par défaut. Une offre de lancement à 5 % peut s'appliquer aux nouveaux vendeurs. Le taux applicable est affiché dans votre espace vendeur et dans chaque détail de commande. Les commandes annulées ou remboursées ne sont pas facturées.",
   },
   {
     question: 'Comment fonctionne le paiement mobile sur K\'Dolcia ?',
@@ -34,9 +34,9 @@ const FAQ_ITEMS = [
       "Vous pouvez activer le paiement mobile dans votre espace boutique et renseigner un numéro marchand. Quand un client choisit ce mode, sa commande passe en 'attente de paiement' après que vous l'avez acceptée. Le client transfère le montant vers votre numéro, puis colle sa référence de transaction dans son espace. Dès que vous confirmez la réception du transfert, la commande passe en préparation. Aucun agrégateur tiers n'est impliqué : la validation est manuelle côté boutique.",
   },
   {
-    question: 'Quand recevrai-je mes versements ?',
+    question: 'Comment et quand payer ma commission ?',
     answer:
-      "Les versements sont effectués périodiquement par l'équipe K'Dolcia sur votre compte Mobile Money ou bancaire. Consultez « Finances » dans votre espace vendeur pour voir votre solde disponible et l'historique des versements.",
+      "Vos clients vous paient directement. Le 1er de chaque mois, vous recevez le relevé du mois précédent, à régler avant le 8 par Orange Money au +223 94 61 41 47, puis à déclarer dans « Finances » avec la référence reçue par SMS. Sans paiement, votre boutique est masquée le 15 et réapparaît dès la validation de votre paiement.",
   },
   {
     question: 'Comment créer ma boutique ?',

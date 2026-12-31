@@ -45,10 +45,8 @@ import {
   type TopProduct,
 } from '@/components/seller/top-products'
 import { SectionHeader } from '@/components/ui/section-header'
-import {
-  getSellerCommissionBalance,
-  getSellerCommissionStatus,
-} from '@/lib/seller/balance'
+import { getSellerCommissionStatus } from '@/lib/seller/balance'
+import { CommissionStatusBanner } from '@/components/seller/commission-status-banner'
 
 export const metadata: Metadata = { title: 'Espace vendeur' }
 export const instant = false
@@ -249,7 +247,7 @@ export default async function SellerDashboardPage({
     inProgressCount = ipCount ?? 0
 
     // ✅ Commission due à la plateforme
-    const bal = await getSellerCommissionBalance(seller.id)
+    const bal = commissionStatus!
     balanceDue = bal.balance_due
     paidOut = bal.commission_paid
     commissionTotal = bal.commission_due
@@ -637,30 +635,9 @@ export default async function SellerDashboardPage({
         </Card>
       )}
 
-      {/* ===== Alerte commission en retard ===== */}
-      {isApproved && commissionStatus?.is_overdue && (
-        <Alert variant="danger">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium">
-                  Commission en retard de {commissionStatus.days_overdue} jour
-                  {commissionStatus.days_overdue > 1 ? 's' : ''}
-                </p>
-                <p className="text-sm mt-0.5">
-                  {commissionStatus.balance_due.toLocaleString('fr-FR')} FCFA à
-                  régler. Sans paiement, votre boutique pourra être suspendue.
-                </p>
-              </div>
-            </div>
-            <Button asChild size="sm" variant="honey">
-              <Link href="/vendeur/finances">
-                Régler <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </div>
-        </Alert>
+      {/* ===== État de la commission ===== */}
+      {isApproved && commissionStatus && (
+        <CommissionStatusBanner status={commissionStatus} showCta />
       )}
 
       {/* ===== Alerte nouvelles commandes ===== */}
