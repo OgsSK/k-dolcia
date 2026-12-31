@@ -199,3 +199,31 @@ revoke execute on function public.admin_delete_user_identities(uuid) from public
 revoke execute on function public.increment_promotion_uses(uuid) from public, anon, authenticated;
 grant execute on function public.admin_delete_user_identities(uuid) to service_role;
 grant execute on function public.increment_promotion_uses(uuid) to service_role;
+
+-- site address used by scheduled reminders, editable in one place
+insert into public.app_secrets (key, value) values ('app_base_url', to_jsonb('https://kdolcia.actoos.com'::text))
+on conflict (key) do nothing;
+
+create or replace function public.kd_call_order_reminders() returns void language plpgsql security definer set search_path = public as $$
+declare
+  tok text := (select value #>> '{}' from app_secrets where key = 'cron_token');
+  base text := rtrim((select value #>> '{}' from app_secrets where key = 'app_base_url'), '/');
+begin
+  perform net.http_post(
+    url := base || '/api/cron/order-reminders',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || tok, 'Content-Type', 'application/json'),
+    body := '{}'::jsonb, timeout_milliseconds := 10000);
+end $$;
+
+create or replace function public.kd_call_payment_reminders() returns void language plpgsql security definer set search_path = public as $$
+declare
+  tok text := (select value #>> '{}' from app_secrets where key = 'cron_token');
+  base text := rtrim((select value #>> '{}' from app_secrets where key = 'app_base_url'), '/');
+begin
+  perform net.http_get(
+    url := base || '/api/cron/payment-reminders',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || tok),
+    timeout_milliseconds := 60000);
+end $$;
+revoke execute on function public.kd_call_order_reminders() from public, anon, authenticated;
+revoke execute on function public.kd_call_payment_reminders() from public, anon, authenticated;
