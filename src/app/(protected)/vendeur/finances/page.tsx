@@ -228,9 +228,9 @@ export default async function FinancesPage() {
             <span className="text-ink-500">Commission totale</span>
             <span className="text-right tabular-nums">{fcfa(status.commission_due)}</span>
             <span className="text-ink-500">Annulée (remboursements)</span>
-            <span className="text-right tabular-nums text-success-700">−{fcfa(status.commission_refunded)}</span>
+            <span className="text-right tabular-nums text-success-700">{status.commission_refunded > 0 ? '−' : ''}{fcfa(status.commission_refunded)}</span>
             <span className="text-ink-500">Déjà payé</span>
-            <span className="text-right tabular-nums text-success-700">−{fcfa(status.commission_paid)}</span>
+            <span className="text-right tabular-nums text-success-700">{status.commission_paid > 0 ? '−' : ''}{fcfa(status.commission_paid)}</span>
             <span className="font-semibold text-ink-900">Solde total</span>
             <span className="text-right font-bold tabular-nums" data-testid="finances-total-balance">
               {fcfa(status.balance_due)}

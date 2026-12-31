@@ -108,7 +108,7 @@ export async function getSellerCommissionStatus(
   if (suspendedStore) state = 'suspended'
   else if (isOverdue) state = 'overdue'
   else if (hasInvoice) state = 'invoiced'
-  else if (exempt && balance.balance_due <= 0) state = 'exempt'
+  else if (exempt) state = 'exempt'
 
   return {
     ...balance,

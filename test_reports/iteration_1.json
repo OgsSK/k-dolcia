@@ -1,0 +1,40 @@
+{
+  "summary": "Frontend E2E test of the commission v2 system on the production build (localhost:3005, production Supabase). Seller finances (mobile 390px): KPIs, calendar, Orange Money instructions (+223 94 61 41 47) and payment form all render. Validation works (short reference, invalid phone, duplicate reference, including a different letter case). A valid TEST payment was declared and shown as 'En vérification'. Admin /admin/commissions: all 4 tabs work, the pending row shows payer info, and the TEST payment was rejected with a reason (the button is disabled while the reason is empty) and appears in Historique as Rejeté. Stores tab: exempt toggle on/off (prompt/confirm) adds and removes the Gratuite badge. Visibility toggle hides the store: /boutiques no longer lists actoos, /boutiques/actoos-1573b4 shows not-found, and the seller sees commission-banner-suspended and still has access to the seller space. Re-showing the store restores it. Cron endpoint without auth returns 401. Final state verified: actoos not exempt, visible (À jour); TEST payment TEST-1798685939 rejected. One bug: there is no commission banner on /vendeur while the store is exempt.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/boutiques/[slug] (hidden store)", "issue": "Returns HTTP 200 with a not-found page (soft 404) instead of a real 404 status. Minor SEO issue."},
+      {"endpoint": "submitCommissionPaymentFormAction duplicate check", "issue": "Uses .ilike('reference', ref) without escaping % and _. A reference containing '_' or '%' is treated as a wildcard and could falsely match another reference. Escape these characters or compare with lower() equality."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CommissionStatusBanner / getSellerCommissionStatus (src/lib/seller/balance.ts ~line 111)", "issue": "When the store is exempt, /vendeur shows no banner (commission-banner-exempt is missing; banners=[]). The finances page does show the rate as 'Offert'. RCA: state is set to 'exempt' only if exempt && balance.balance_due <= 0. actoos has 750 FCFA of current-month commission from orders already delivered, so the state stays 'clear' and the banner returns null. Fix: set state = 'exempt' whenever exempt is true (after the suspended/overdue/invoiced checks), regardless of balance_due.", "selector": "[data-testid=commission-banner-exempt]", "priority": "MEDIUM"},
+      {"component": "CommissionPaymentForm", "issue": "After a validation error, React 19 form actions reset the uncontrolled inputs: phone, payer name, reference and notes are cleared (only the controlled amount is kept). The seller must retype everything. Make the fields controlled or return the submitted values in the state and use them as defaultValue.", "selector": "[data-testid=commission-payment-form]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/vendeur/finances", "issues": ["The summary shows '−0 FCFA' for Annulée/Déjà payé when the value is 0. Show '0 FCFA' instead.", "The instructions say 'Envoyez 750 FCFA' (current month, not yet invoiced) while 'À payer maintenant' is 0 FCFA. This could make sellers pay early. Consider showing the instructions/suggested amount only when due_now > 0, or labelling it clearly."]},
+      {"screen": "/admin/commissions (desktop)", "issues": ["A breadcrumb/'Retour' strip sits above the admin header, outside the sidebar layout, so the top looks misaligned.", "The 'En retard' tab counts a store that was hidden manually with 0 FCFA due (suspended state). Consider a separate 'Masquées' label or excluding manual hides with no debt."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "In getSellerCommissionStatus, give exempt stores the 'exempt' state even when balance_due > 0, so the seller dashboard shows the Gratuite banner.",
+    "Keep the commission payment form values after a validation error.",
+    "Escape ilike wildcards in the duplicate-reference check.",
+    "Optional: show '0 FCFA' instead of '−0 FCFA'; return a real 404 for hidden stores; clarify the suggested amount when due_now = 0."
+  ],
+  "critical_code_review_comments": [
+    "balance.ts: the 'exempt' state depends on balance_due <= 0, which hides the exemption from the seller whenever there is unbilled commission from already-delivered orders.",
+    "commission-payments.ts: the duplicate check with ilike is pattern-based, not equality.",
+    "commission-payment-form.tsx: uncontrolled inputs plus useActionState means the inputs are cleared after an error."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only; cron 401 verified)", "frontend": "95% (19/20 checks; exempt banner missing)"},
+  "seed_data_creation": "Created 1 commission_payment ref TEST-1798685939 (1000 FCFA, payer 'TEST Payer' +223 70 00 00 00), now REJECTED with reason 'TEST - paiement de test, rejet automatique'. Side effects: in-app notifications to admin (payment submitted) and seller (store hidden, store shown, payment rejected). The exempt note 'TEST note' may persist on the store row in the DB although exempt=false. Store actoos restored to not exempt and visible (verified in admin and on public /boutiques).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Store id 471c216e-9231-497a-822f-af3b27e078f0 (actoos, slug actoos-1573b4). Login form: input[name=email] nth=0, input[name=password], submit button in form:has(input[name=password]). The browser_automation tool can reach localhost:3005, and os.environ TEST_ACCOUNTS_PASSWORD is available inside its script. Handle dialogs with page.on('dialog', d.accept('TEST note')). Retest: commission-banner-exempt on /vendeur after the fix, and form value retention after errors. Always restore not exempt + visible.",
+  "rca of the issue": "Exempt banner: balance.ts line ~111 'else if (exempt && balance.balance_due <= 0) state = exempt'. balance_due includes current-month delivered commission (750 FCFA), so the state is 'clear' and CommissionStatusBanner returns null. Repro: admin Rendre gratuite on actoos -> seller /vendeur -> no [data-testid^=commission-banner-]."
+}

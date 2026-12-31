@@ -69,6 +69,12 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
     null
   )
   const [amount, setAmount] = useState(String(suggestedAmount > 0 ? suggestedAmount : ''))
+  const [fields, setFields] = useState({ payer_phone: '', payer_name: '', reference: '', notes: '' })
+  const bind = (name: keyof typeof fields) => ({
+    value: fields[name],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setFields((f) => ({ ...f, [name]: e.target.value })),
+  })
 
   if (state && 'success' in state) {
     return (
@@ -126,6 +132,7 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
             <Input
               id="payer_phone"
               name="payer_phone"
+            {...bind('payer_phone')}
               type="tel"
               inputMode="tel"
               placeholder="+223 70 00 00 00"
@@ -138,6 +145,7 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
             <Input
               id="payer_name"
               name="payer_name"
+            {...bind('payer_name')}
               placeholder="Ex : Aminata Traoré"
               required
               data-testid="commission-payer-name-input"
@@ -150,6 +158,7 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
           <Input
             id="reference"
             name="reference"
+            {...bind('reference')}
             placeholder="Ex : PP241231.1234.A12345"
             required
             data-testid="commission-reference-input"
@@ -161,6 +170,7 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
           <Textarea
             id="notes"
             name="notes"
+            {...bind('notes')}
             rows={2}
             maxLength={500}
             placeholder="Précisions éventuelles…"

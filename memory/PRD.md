@@ -23,5 +23,16 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - Home: "Vus récemment" row (RecentlyViewedRow, localStorage)
 - NetworkStatus banner: offline pill + "Connexion rétablie" with Recharger button
 
+## Dec 2026 — Commission v2 (business model)
+- DB migration supabase/migrations/20261231_commission_v2.sql APPLIED on prod (stores.commission_exempt*, commission_suspended_*, seller_profiles invoice fields, commission_payments payer_name/phone, RLS hides suspended stores, client keeps access to own order stores, RPC commission_seller_summary)
+- Rules (src/lib/commission/config.ts): statement 1st, due before 8th, pre-reminder 6th, overdue reminders every 3 days, auto-hide 15th; Orange Money +223 94 61 41 47
+- Billing engine src/lib/commission/billing.ts (daily Vercel cron), payment confirm restores store, admin tabs pending/overdue/stores/history with exempt + hide/show
+- Refund commission = prorata on products amount (not delivery fee); cron requires CRON_SECRET (or vercel-cron UA)
+- Supabase region: eu-central-2 (Zurich). Hosting: Vercel
+
 ## Backlog
 - P2: admin-refund-actions & delete-account still use router.refresh()
+
+- P2: payment instructions show current-month amount when nothing is due yet
+- P2: admin breadcrumb strip above admin header
+- P2: 'En retard' tab counts manual hides with 0 due
