@@ -1,8 +1,12 @@
+// src/actions/seller-orders.ts
+
 'use server'
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { ensureDeliveryOtpForOrder } from '@/actions/delivery-otp'
+import { autoAssignDriverIfPossible } from '@/lib/drivers/auto-assign'
 
 export type OrderActionState = { error: string } | { success: true } | null
 
@@ -64,19 +68,53 @@ async function notifyClient(
   orderNumber: string,
   orderId: string,
   title: string,
-  body: string
+  body: string,
+  type: string = 'order_status_change'
 ) {
-  // Admin client car la policy notifications n'autorise que le propriétaire
-  // à insérer, or ici on notifie le client depuis l'action du vendeur.
-  const admin = createAdminClient()
-  await admin.from('notifications').insert({
-    user_id: clientId,
-    type: 'order_status_change',
-    title,
-    body,
-    data: { order_id: orderId, order_number: orderNumber },
-    channel: 'in_app',
-  })
+  try {
+    const { notifyAndEmail } = await import('@/lib/email/notify')
+    const { basicEmailTemplate } = await import('@/lib/email/templates')
+
+    const html = basicEmailTemplate({
+      title,
+      body,
+      cta: {
+        label: 'Voir ma commande',
+        url: `/compte/commandes/${orderId}`,
+      },
+    })
+
+    await notifyAndEmail({
+      userId: clientId,
+      type,
+      title,
+      body,
+      data: {
+        order_id: orderId,
+        order_number: orderNumber,
+        href: `/compte/commandes/${orderId}`,
+      },
+      email: { subject: title, html },
+    })
+  } catch (err) {
+    console.error('[seller-orders] notifyClient failed:', err)
+    // Fallback : créer au moins la notification in-app
+    try {
+      const admin = createAdminClient()
+      await admin.from('notifications').insert({
+        user_id: clientId,
+        type,
+        title,
+        body,
+        data: {
+          order_id: orderId,
+          order_number: orderNumber,
+          href: `/compte/commandes/${orderId}`,
+        },
+        channel: 'in_app',
+      })
+    } catch {}
+  }
 }
 
 export async function acceptOrderAction(
@@ -99,6 +137,14 @@ export async function acceptOrderAction(
   )
   if (!ok) return { error: 'Erreur lors de la mise à jour' }
 
+  // ✅ Génération de l'OTP de remise (idempotent : ne régénère pas si déjà là)
+  await ensureDeliveryOtpForOrder(order.id)
+
+  // ✅ Auto-assignation au livreur phare / unique
+  await autoAssignDriverIfPossible(order.id)
+  revalidatePath('/livreur')
+  revalidatePath(`/livreur/commandes/${order.id}`)
+
   await notifyClient(
     order.client_id,
     order.order_number,
@@ -111,6 +157,8 @@ export async function acceptOrderAction(
   revalidatePath(`/vendeur/commandes/${orderId}`)
   revalidatePath('/compte/commandes')
   revalidatePath(`/compte/commandes/${orderId}`)
+  revalidatePath('/admin/commandes')
+  revalidatePath(`/admin/commandes/${orderId}`)
   return { success: true }
 }
 
@@ -160,6 +208,10 @@ export async function refuseOrderAction(
   revalidatePath('/vendeur/commandes')
   revalidatePath(`/vendeur/commandes/${orderId}`)
   revalidatePath('/compte/commandes')
+  revalidatePath('/admin/commandes')
+  revalidatePath(`/admin/commandes/${orderId}`)
+  revalidatePath('/livreur')
+  revalidatePath(`/livreur/commandes/${order.id}`)
   return { success: true }
 }
 
@@ -193,6 +245,11 @@ export async function startPreparingAction(
 
   revalidatePath('/vendeur/commandes')
   revalidatePath(`/vendeur/commandes/${orderId}`)
+  revalidatePath('/admin/commandes')
+  revalidatePath(`/admin/commandes/${orderId}`)
+  // ✅ Le livreur voit le passage en préparation
+  revalidatePath('/livreur')
+  revalidatePath(`/livreur/commandes/${order.id}`)
   return { success: true }
 }
 
@@ -216,6 +273,11 @@ export async function markReadyAction(
   const ok = await updateOrderStatus(supabase, order, newStatus, notes, user.id)
   if (!ok) return { error: 'Erreur' }
 
+  // ✅ Auto-assignation (fallback si pas déjà assigné)
+  await autoAssignDriverIfPossible(order.id)
+  revalidatePath('/livreur')
+  revalidatePath(`/livreur/commandes/${order.id}`)
+
   await notifyClient(
     order.client_id,
     order.order_number,
@@ -228,6 +290,8 @@ export async function markReadyAction(
 
   revalidatePath('/vendeur/commandes')
   revalidatePath(`/vendeur/commandes/${orderId}`)
+  revalidatePath('/admin/commandes')
+  revalidatePath(`/admin/commandes/${orderId}`)
   return { success: true }
 }
 
@@ -261,6 +325,11 @@ export async function markInDeliveryAction(
 
   revalidatePath('/vendeur/commandes')
   revalidatePath(`/vendeur/commandes/${orderId}`)
+  revalidatePath('/admin/commandes')
+  revalidatePath(`/admin/commandes/${orderId}`)
+  // ✅ Le livreur voit le passage en livraison
+  revalidatePath('/livreur')
+  revalidatePath(`/livreur/commandes/${order.id}`)
   return { success: true }
 }
 
@@ -280,12 +349,11 @@ export async function markDeliveredAction(
     supabase,
     order,
     'delivered',
-    'Commande livrée / récupérée',
+    'Commande livrée / récupérée (marquage manuel)',
     user.id
   )
   if (!ok) return { error: 'Erreur' }
 
-  // Marquer le paiement en espèces comme reçu
   const admin = createAdminClient()
   await admin
     .from('payments')
@@ -305,5 +373,9 @@ export async function markDeliveredAction(
   revalidatePath('/vendeur/commandes')
   revalidatePath(`/vendeur/commandes/${orderId}`)
   revalidatePath('/compte/commandes')
+  revalidatePath('/admin/commandes')
+  revalidatePath(`/admin/commandes/${orderId}`)
+  revalidatePath('/livreur')
+  revalidatePath(`/livreur/commandes/${order.id}`)
   return { success: true }
 }

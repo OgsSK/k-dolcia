@@ -5,243 +5,219 @@ import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
   XCircle,
-  ChefHat,
-  PackageCheck,
-  Truck,
+  Loader2,
+  Play,
   Package,
+  Truck,
+  Home,
+  ArrowRight,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Alert } from '@/components/ui/alert'
 import {
   acceptOrderAction,
-  refuseOrderAction,
-  startPreparingAction,
-  markReadyAction,
-  markInDeliveryAction,
-  markDeliveredAction,
-} from '@/actions/seller-orders'
+  rejectOrderAction,
+  advanceOrderAction,
+  type OrderActionState,
+} from '@/actions/orders-seller'
+import {
+  getNextActionLabel,
+  getNextStatus,
+  type OrderStatus,
+  type DeliveryMode,
+} from '@/lib/orders/state-machine'
 
-interface OrderActionsProps {
+interface Props {
   orderId: string
   status: string
   deliveryMode: string
 }
 
-export function OrderActions({
-  orderId,
-  status,
-  deliveryMode,
-}: OrderActionsProps) {
+export function OrderActions({ orderId, status, deliveryMode }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  const [refuseMode, setRefuseMode] = useState(false)
+  const [mode, setMode] = useState<'idle' | 'reject'>('idle')
   const [reason, setReason] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<
+    { type: 'error' | 'success'; msg: string } | null
+  >(null)
 
-  function run(action: () => Promise<any>, successMsg: string) {
-    setError(null)
-    setSuccess(null)
+  const current = status as OrderStatus
+  const dm = deliveryMode as DeliveryMode
+
+  function handleAction(fn: () => Promise<OrderActionState>) {
+    setFeedback(null)
     startTransition(async () => {
-      const res = await action()
+      const res = await fn()
       if (res && 'error' in res) {
-        setError(res.error)
-      } else {
-        setSuccess(successMsg)
-        setRefuseMode(false)
-        setReason('')
+        setFeedback({ type: 'error', msg: res.error })
+      } else if (res && 'success' in res) {
+        setFeedback({ type: 'success', msg: 'Mis à jour' })
         router.refresh()
+        setTimeout(() => setFeedback(null), 2500)
       }
     })
   }
 
-  // ===== Pending =====
-  if (status === 'pending_confirmation') {
-    if (refuseMode) {
-      return (
-        <div className="space-y-3">
-          {error && <Alert variant="danger">{error}</Alert>}
-          <Textarea
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Motif du refus (visible par le client)..."
-            rows={3}
-          />
-          <div className="flex gap-2">
+  const nextStatus = getNextStatus(current, dm)
+  const nextLabel = getNextActionLabel(current, dm)
+
+  // ============================================================
+  // awaiting_payment : la vérification se fait dans PaymentVerificationPanel
+  // On n'affiche rien ici (pas de boutons dans la carte Actions)
+  // ============================================================
+  if (current === 'awaiting_payment') {
+    return (
+      <p className="text-sm text-ink-500">
+        La vérification du paiement se fait dans le panneau dédié ci-dessus.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {feedback && (
+        <Alert variant={feedback.type === 'error' ? 'danger' : 'success'}>
+          {feedback.msg}
+        </Alert>
+      )}
+
+      {/* ===== pending_confirmation → Accepter / Refuser ===== */}
+      {current === 'pending_confirmation' && (
+        <>
+          {mode === 'idle' ? (
+            <div className="flex gap-2 flex-wrap">
+              <Button
+                onClick={() =>
+                  handleAction(() => acceptOrderAction(orderId))
+                }
+                disabled={isPending}
+                size="sm"
+              >
+                {isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                )}
+                Accepter
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setMode('reject')}
+                disabled={isPending}
+                size="sm"
+              >
+                <XCircle className="h-3.5 w-3.5" />
+                Refuser
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Motif du refus (visible par le client)..."
+                rows={3}
+              />
+              <div className="flex gap-2">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() =>
+                    handleAction(() => rejectOrderAction(orderId, reason))
+                  }
+                  disabled={isPending || !reason.trim()}
+                >
+                  {isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    'Confirmer le refus'
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setMode('idle')
+                    setReason('')
+                  }}
+                  disabled={isPending}
+                >
+                  Annuler
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ===== Toutes les autres transitions via advanceOrderAction ===== */}
+      {current !== 'pending_confirmation' &&
+        current !== 'awaiting_payment' &&
+        nextStatus !== null &&
+        nextLabel !== null && (
+          <div>
             <Button
-              variant="danger"
-              disabled={isPending || !reason.trim()}
               onClick={() =>
-                run(
-                  () => refuseOrderAction(orderId, reason),
-                  'Commande refusée'
-                )
+                handleAction(() => advanceOrderAction(orderId))
               }
-            >
-              Confirmer le refus
-            </Button>
-            <Button
-              variant="ghost"
               disabled={isPending}
-              onClick={() => {
-                setRefuseMode(false)
-                setReason('')
-                setError(null)
-              }}
+              size="sm"
             >
-              Annuler
+              {isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ActionIcon status={current} deliveryMode={dm} />
+              )}
+              {nextLabel}
             </Button>
           </div>
-        </div>
-      )
-    }
+        )}
 
-    return (
-      <div className="space-y-3">
-        {error && <Alert variant="danger">{error}</Alert>}
-        {success && <Alert variant="success">{success}</Alert>}
-        <div className="flex gap-2 flex-wrap">
-          <Button
-            disabled={isPending}
-            onClick={() =>
-              run(() => acceptOrderAction(orderId), 'Commande acceptée')
-            }
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            Accepter la commande
-          </Button>
-          <Button
-            variant="outline"
-            disabled={isPending}
-            onClick={() => setRefuseMode(true)}
-            className="text-red-600 border-red-200 hover:bg-red-50"
-          >
-            <XCircle className="h-4 w-4" />
-            Refuser
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  // ===== Accepted → start preparing =====
-  if (status === 'accepted') {
-    return (
-      <div className="space-y-3">
-        {error && <Alert variant="danger">{error}</Alert>}
-        {success && <Alert variant="success">{success}</Alert>}
-        <Button
-          disabled={isPending}
-          onClick={() =>
-            run(
-              () => startPreparingAction(orderId),
-              'Préparation démarrée'
-            )
-          }
-        >
-          <ChefHat className="h-4 w-4" />
-          Démarrer la préparation
-        </Button>
-      </div>
-    )
-  }
-
-  // ===== Preparing → mark ready =====
-  if (status === 'preparing') {
-    const isPickup = deliveryMode === 'click_and_collect'
-    return (
-      <div className="space-y-3">
-        {error && <Alert variant="danger">{error}</Alert>}
-        {success && <Alert variant="success">{success}</Alert>}
-        <Button
-          disabled={isPending}
-          onClick={() =>
-            run(
-              () => markReadyAction(orderId),
-              isPickup
-                ? 'Commande prête pour retrait'
-                : 'Commande prête pour livraison'
-            )
-          }
-        >
-          <PackageCheck className="h-4 w-4" />
-          Marquer comme {isPickup ? 'prête au retrait' : 'prête'}
-        </Button>
-      </div>
-    )
-  }
-
-  // ===== Ready for pickup → mark delivered =====
-  if (status === 'ready_for_pickup') {
-    return (
-      <div className="space-y-3">
-        {error && <Alert variant="danger">{error}</Alert>}
-        {success && <Alert variant="success">{success}</Alert>}
-        <Button
-          disabled={isPending}
-          onClick={() =>
-            run(
-              () => markDeliveredAction(orderId),
-              'Commande marquée récupérée'
-            )
-          }
-        >
-          <Package className="h-4 w-4" />
-          Client a récupéré sa commande
-        </Button>
-      </div>
-    )
-  }
-
-  // ===== Awaiting delivery → start delivery =====
-  if (status === 'awaiting_delivery') {
-    return (
-      <div className="space-y-3">
-        {error && <Alert variant="danger">{error}</Alert>}
-        {success && <Alert variant="success">{success}</Alert>}
-        <Button
-          disabled={isPending}
-          onClick={() =>
-            run(
-              () => markInDeliveryAction(orderId),
-              'Commande en livraison'
-            )
-          }
-        >
-          <Truck className="h-4 w-4" />
-          Démarrer la livraison
-        </Button>
-      </div>
-    )
-  }
-
-  // ===== In delivery → mark delivered =====
-  if (status === 'in_delivery') {
-    return (
-      <div className="space-y-3">
-        {error && <Alert variant="danger">{error}</Alert>}
-        {success && <Alert variant="success">{success}</Alert>}
-        <Button
-          disabled={isPending}
-          onClick={() =>
-            run(
-              () => markDeliveredAction(orderId),
-              'Commande livrée'
-            )
-          }
-        >
-          <Package className="h-4 w-4" />
-          Marquer comme livrée
-        </Button>
-      </div>
-    )
-  }
-
-  // ===== Done / refused / cancelled =====
-  return (
-    <Alert variant="info">
-      Cette commande est terminée. Aucune action n&apos;est disponible.
-    </Alert>
+      {/* ===== Terminal ===== */}
+      {(current === 'completed' ||
+        current === 'refused' ||
+        current === 'cancelled' ||
+        current === 'refund_in_progress' ||
+        current === 'refunded') && (
+        <p className="text-sm text-ink-500">
+          Aucune action possible sur cette commande.
+        </p>
+      )}
+    </div>
   )
+}
+
+// ============================================================
+// Icône contextuelle selon le statut
+// ============================================================
+
+function ActionIcon({
+  status,
+  deliveryMode,
+}: {
+  status: OrderStatus
+  deliveryMode: DeliveryMode
+}) {
+  switch (status) {
+    case 'accepted':
+      return <Play className="h-3.5 w-3.5" />
+    case 'preparing':
+      return deliveryMode === 'click_and_collect' ? (
+        <Package className="h-3.5 w-3.5" />
+      ) : (
+        <Package className="h-3.5 w-3.5" />
+      )
+    case 'ready_for_pickup':
+      return <Home className="h-3.5 w-3.5" />
+    case 'awaiting_delivery':
+      return <Truck className="h-3.5 w-3.5" />
+    case 'in_delivery':
+      return <CheckCircle2 className="h-3.5 w-3.5" />
+    case 'delivered':
+      return <ArrowRight className="h-3.5 w-3.5" />
+    default:
+      return <ArrowRight className="h-3.5 w-3.5" />
+  }
 }

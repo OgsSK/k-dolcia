@@ -54,9 +54,9 @@ export function OrderCard({ order }: OrderCardProps) {
 
   return (
     <Link href={`/vendeur/commandes/${order.id}`}>
-      <Card className="hover:shadow-sm hover:border-chocolate-300 transition-all">
+      <Card className="hover:shadow-sm hover:border-ink-300 transition-all">
         <CardContent className="p-4 flex items-center gap-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-chocolate-50 text-chocolate-600">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-berry-50 text-berry-600">
             {order.delivery_mode === 'click_and_collect' ? (
               <Store className="h-5 w-5" />
             ) : (
@@ -66,18 +66,18 @@ export function OrderCard({ order }: OrderCardProps) {
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-chocolate-900">
+              <span className="font-semibold text-ink-900">
                 {order.order_number}
               </span>
               <Badge variant={statusVariants[order.status] ?? 'default'}>
                 {statusLabels[order.status] ?? order.status}
               </Badge>
             </div>
-            <p className="text-sm text-gray-600 mt-1 truncate">
+            <p className="text-sm text-ink-500 mt-1 truncate">
               {itemCount} article{itemCount > 1 ? 's' : ''} · {previewNames}
               {more}
             </p>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-ink-400 mt-0.5">
               {new Date(order.created_at).toLocaleString('fr-FR', {
                 day: '2-digit',
                 month: 'short',
@@ -88,12 +88,12 @@ export function OrderCard({ order }: OrderCardProps) {
           </div>
 
           <div className="text-right shrink-0">
-            <p className="font-bold text-chocolate-900">
+            <p className="font-bold text-ink-900">
               {order.total.toLocaleString('fr-FR')} FCFA
             </p>
           </div>
 
-          <ChevronRight className="h-4 w-4 text-gray-400 shrink-0" />
+          <ChevronRight className="h-4 w-4 text-ink-300 shrink-0" />
         </CardContent>
       </Card>
     </Link>

@@ -97,29 +97,29 @@ export default async function SellerOrdersPage({
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-chocolate-900">
+        <h1 className="text-2xl font-bold text-ink-900">
           Mes commandes
         </h1>
-        <p className="text-sm text-gray-600 mt-1">
+        <p className="text-sm text-ink-500 mt-1">
           Gérez les commandes reçues et suivez leur avancement
         </p>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-chocolate-100 overflow-x-auto">
+      <div className="flex gap-1 border-b border-cream-300 overflow-x-auto">
         {TABS.map((t) => (
           <Link
             key={t.key}
             href={`/vendeur/commandes?tab=${t.key}`}
             className={`px-4 py-2 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
               t.key === activeTab.key
-                ? 'border-chocolate-600 text-chocolate-900'
-                : 'border-transparent text-gray-600 hover:text-chocolate-700'
+                ? 'border-chocolate-600 text-ink-900'
+                : 'border-transparent text-ink-500 hover:text-berry-800'
             }`}
           >
             {t.label}
             {t.key === 'pending' && pendingCount && pendingCount > 0 && (
-              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-chocolate-600 px-1 text-[10px] font-bold text-white">
+              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-berry-600 px-1 text-[10px] font-bold text-white">
                 {pendingCount}
               </span>
             )}
@@ -132,10 +132,10 @@ export default async function SellerOrdersPage({
         <Card>
           <CardContent className="py-16 text-center space-y-3">
             <Package className="h-10 w-10 text-chocolate-300 mx-auto" />
-            <p className="text-chocolate-900 font-medium">
+            <p className="text-ink-900 font-medium">
               Aucune commande dans cette vue
             </p>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-ink-500">
               {activeTab.key === 'pending'
                 ? 'Les nouvelles commandes apparaîtront ici dès qu\u2019un client passera commande.'
                 : 'Aucune commande ne correspond à ce filtre.'}

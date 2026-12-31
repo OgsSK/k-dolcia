@@ -1,9 +1,18 @@
+// src/components/products/add-to-cart-button.tsx
+
 'use client'
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ShoppingBag, Check, Loader2, AlertCircle } from 'lucide-react'
+import {
+  ShoppingBag,
+  Check,
+  Loader2,
+  AlertCircle,
+  Store as StoreIcon,
+  Power,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { addToCartAction } from '@/actions/cart'
 
@@ -11,12 +20,26 @@ interface AddToCartButtonProps {
   productId: string
   availability: string
   productSlug: string
+  isOwner?: boolean
+  storeIsOpen?: boolean
+  storeIsActive?: boolean
+  storeSlug?: string
+  selectedOptions?: { group_id: string; option_id: string }[]
+  optionsValid?: boolean
+  optionsHint?: string
 }
 
 export function AddToCartButton({
   productId,
   availability,
   productSlug,
+  isOwner = false,
+  storeIsOpen = true,
+  storeIsActive = true,
+  storeSlug,
+  selectedOptions,
+  optionsValid = true,
+  optionsHint,
 }: AddToCartButtonProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -28,13 +51,56 @@ export function AddToCartButton({
   const unavailable =
     availability !== 'available' && availability !== 'on_reservation'
 
+  if (isOwner) {
+    return (
+      <div className="rounded-lg border border-berry-200 bg-berry-50 p-3 text-sm text-berry-800 flex items-start gap-2">
+        <StoreIcon className="h-4 w-4 mt-0.5 shrink-0" />
+        <span>
+          Vous êtes le propriétaire de cette boutique — vous ne pouvez pas
+          commander ici.
+        </span>
+      </div>
+    )
+  }
+
+  if (!storeIsActive) {
+    return (
+      <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800 flex items-start gap-2">
+        <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+        <span>Cette boutique n&apos;est pas disponible pour le moment.</span>
+      </div>
+    )
+  }
+
+  if (!storeIsOpen) {
+    return (
+      <div className="space-y-2">
+        <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800 flex items-start gap-2">
+          <Power className="h-4 w-4 mt-0.5 shrink-0" />
+          <span>
+            Cette boutique est actuellement fermée et ne prend pas de
+            commandes.
+          </span>
+        </div>
+        {storeSlug && (
+          <Button asChild variant="outline" size="lg" className="w-full">
+            <Link href={`/boutiques/${storeSlug}`}>Voir la boutique</Link>
+          </Button>
+        )}
+      </div>
+    )
+  }
+
   function handleAdd() {
     setState(null)
     startTransition(async () => {
-      const res = await addToCartAction(productId, quantity)
+      const res = await addToCartAction(productId, quantity, selectedOptions)
       if (res && 'error' in res) {
         if (res.code === 'not_authenticated') {
-          setState({ type: 'not_auth', msg: 'Connectez-vous pour ajouter au panier' })
+          setState({
+            type: 'not_auth',
+            msg: 'Connectez-vous pour ajouter au panier',
+          })
         } else {
           setState({ type: 'error', msg: res.error })
         }
@@ -73,12 +139,14 @@ export function AddToCartButton({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <label htmlFor="qty" className="text-sm text-gray-600">Quantité</label>
-        <div className="flex items-center border border-chocolate-200 rounded-lg">
+        <label htmlFor="qty" className="text-sm text-ink-500">
+          Quantité
+        </label>
+        <div className="flex items-center border border-ink-200 rounded-lg">
           <button
             type="button"
             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            className="w-9 h-9 text-chocolate-900 hover:bg-chocolate-50"
+            className="w-9 h-9 text-ink-900 hover:bg-cream-200"
           >
             −
           </button>
@@ -87,18 +155,27 @@ export function AddToCartButton({
             type="number"
             min={1}
             value={quantity}
-            onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+            onChange={(e) =>
+              setQuantity(Math.max(1, Number(e.target.value) || 1))
+            }
             className="w-12 text-center border-0 focus:outline-none text-sm"
           />
           <button
             type="button"
             onClick={() => setQuantity((q) => q + 1)}
-            className="w-9 h-9 text-chocolate-900 hover:bg-chocolate-50"
+            className="w-9 h-9 text-ink-900 hover:bg-cream-200"
           >
             +
           </button>
         </div>
       </div>
+
+      {!optionsValid && optionsHint && (
+        <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 flex items-start gap-2">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+          <span>{optionsHint}</span>
+        </div>
+      )}
 
       {state?.type === 'error' && (
         <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
@@ -113,7 +190,7 @@ export function AddToCartButton({
         size="lg"
         className="w-full"
         onClick={handleAdd}
-        disabled={isPending}
+        disabled={isPending || !optionsValid}
         variant={state?.type === 'success' ? 'secondary' : 'primary'}
       >
         {isPending ? (

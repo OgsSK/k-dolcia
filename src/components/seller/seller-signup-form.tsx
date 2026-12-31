@@ -34,7 +34,7 @@ export function SellerSignupForm() {
 
       {/* Section 1 : activité */}
       <div className="space-y-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-chocolate-700">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-berry-700">
           Votre activité
         </h3>
 
@@ -56,7 +56,7 @@ export function SellerSignupForm() {
             id="activityType"
             name="activityType"
             required
-            className="flex h-10 w-full rounded-lg border border-chocolate-200 bg-white px-3 py-2 text-sm text-chocolate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate-500"
+            className="flex h-10 w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry-500"
           >
             <option value="">-- Choisir --</option>
             {ACTIVITY_TYPES.map((t) => (
@@ -78,7 +78,7 @@ export function SellerSignupForm() {
             maxLength={2000}
             rows={4}
           />
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-400">
             20 caractères minimum — cette description apparaîtra sur votre boutique
           </p>
         </div>
@@ -96,8 +96,8 @@ export function SellerSignupForm() {
       </div>
 
       {/* Section 2 : boutique */}
-      <div className="space-y-4 pt-2 border-t border-chocolate-100">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-chocolate-700">
+      <div className="space-y-4 pt-2 border-t border-cream-300">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-berry-700">
           Votre boutique
         </h3>
 
@@ -111,7 +111,7 @@ export function SellerSignupForm() {
             minLength={2}
             maxLength={100}
           />
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-400">
             C&apos;est ce nom que verront les clients sur la marketplace
           </p>
         </div>
@@ -147,24 +147,24 @@ export function SellerSignupForm() {
             placeholder="À côté de la pharmacie centrale"
             maxLength={200}
           />
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-400">
             Aide les clients à trouver votre boutique plus facilement
           </p>
         </div>
       </div>
 
       {/* Section 3 : acceptation */}
-      <div className="pt-2 border-t border-chocolate-100">
+      <div className="pt-2 border-t border-cream-300">
         <label className="flex items-start gap-2 cursor-pointer">
           <input
             type="checkbox"
             name="acceptTerms"
             required
-            className="mt-0.5 h-4 w-4 rounded border-chocolate-300 accent-chocolate-600"
+            className="mt-0.5 h-4 w-4 rounded border-ink-300 accent-chocolate-600"
           />
-          <span className="text-sm text-gray-700">
+          <span className="text-sm text-ink-700">
             J&apos;accepte les{' '}
-            <a href="/cgv" className="text-chocolate-600 hover:underline">
+            <a href="/cgv" className="text-berry-600 hover:underline">
               conditions générales vendeur
             </a>{' '}
             et je certifie l&apos;exactitude des informations fournies. *
@@ -176,7 +176,7 @@ export function SellerSignupForm() {
         {pending ? 'Envoi en cours...' : 'Soumettre ma candidature'}
       </Button>
 
-      <p className="text-xs text-center text-gray-500">
+      <p className="text-xs text-center text-ink-400">
         Après validation par l&apos;équipe K&apos;Dolcia, vous pourrez ajouter
         vos produits et recevoir vos premières commandes.
       </p>

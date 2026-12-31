@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { User, LogOut, Package, Store, Settings } from 'lucide-react'
+import { User, LogOut, Package, Store, Settings, Heart, Bell } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { signOutAction } from '@/actions/auth'
 
@@ -36,7 +36,9 @@ export function UserMenu({ user }: UserMenuProps) {
     )
   }
 
-  const initials = (user.firstName ?? user.email ?? '?').slice(0, 1).toUpperCase()
+  const initials = (user.firstName ?? user.email ?? '?')
+    .slice(0, 1)
+    .toUpperCase()
   const isSeller = user.role === 'seller' || user.role === 'store_manager'
   const isAdmin = user.role === 'admin' || user.role === 'super_admin'
 
@@ -72,10 +74,19 @@ export function UserMenu({ user }: UserMenuProps) {
           </div>
 
           <MenuItem href="/compte" icon={User}>
-            Mon profil
+            Mon compte
           </MenuItem>
           <MenuItem href="/compte/commandes" icon={Package}>
             Mes commandes
+          </MenuItem>
+          <MenuItem href="/compte/favoris" icon={Heart}>
+            Mes favoris
+          </MenuItem>
+          <MenuItem href="/compte/notifications" icon={Bell}>
+            Notifications
+          </MenuItem>
+          <MenuItem href="/compte/adresses" icon={User}>
+            Mes adresses
           </MenuItem>
 
           {isSeller && (

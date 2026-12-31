@@ -77,8 +77,8 @@ export default async function ProductsListPage() {
     <div className="mx-auto max-w-5xl px-4 py-10 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-chocolate-900">Mes produits</h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <h1 className="text-2xl font-bold text-ink-900">Mes produits</h1>
+          <p className="text-sm text-ink-500 mt-1">
             {productCount} produit{productCount > 1 ? 's' : ''} dans votre
             catalogue
           </p>
@@ -94,10 +94,10 @@ export default async function ProductsListPage() {
       {productCount === 0 ? (
         <Card>
           <CardContent className="py-16 text-center space-y-3">
-            <p className="text-chocolate-900 font-medium">
+            <p className="text-ink-900 font-medium">
               Aucun produit pour le moment
             </p>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-ink-500">
               Ajoutez votre première création pour commencer à vendre.
             </p>
             <Button asChild className="mt-4">
@@ -135,14 +135,14 @@ export default async function ProductsListPage() {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-medium text-chocolate-900 truncate">
+                    <h3 className="font-medium text-ink-900 truncate">
                       {product.name}
                     </h3>
-                    <p className="text-sm text-gray-600 truncate">
+                    <p className="text-sm text-ink-500 truncate">
                       {product.description}
                     </p>
                     <div className="flex items-center gap-2 mt-2 flex-wrap">
-                      <span className="font-semibold text-chocolate-700">
+                      <span className="font-semibold text-berry-700">
                         {product.base_price.toLocaleString('fr-FR')} FCFA
                       </span>
                       <Badge

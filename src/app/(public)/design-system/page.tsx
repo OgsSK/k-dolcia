@@ -377,29 +377,25 @@ export default function DesignSystemPage() {
           <Card className="overflow-hidden">
             <div className="flex h-[400px]">
               <Sidebar
-                section="Espace vendeur"
-                items={[
-                  {
-                    href: '/vendeur',
-                    label: 'Dashboard',
-                    icon: LayoutDashboard,
-                    exact: true,
-                  },
-                  {
-                    href: '/vendeur/commandes',
-                    label: 'Commandes',
-                    icon: Package,
-                    badge: 3,
-                  },
-                  { href: '/vendeur/produits', label: 'Produits', icon: Store },
-                  { href: '/vendeur/finances', label: 'Finances', icon: Star },
-                  {
-                    href: '/vendeur/parametres',
-                    label: 'Paramètres',
-                    icon: Settings,
-                  },
-                ]}
-              />
+  section="Espace vendeur"
+  items={[
+    {
+      href: '/vendeur',
+      label: 'Dashboard',
+      icon: 'dashboard',
+      exact: true,
+    },
+    {
+      href: '/vendeur/commandes',
+      label: 'Commandes',
+      icon: 'shopping-bag',
+      badge: 3,
+    },
+    { href: '/vendeur/produits', label: 'Produits', icon: 'package' },
+    { href: '/vendeur/finances', label: 'Finances', icon: 'wallet' },
+    { href: '/vendeur/parametres', label: 'Paramètres', icon: 'settings' },
+  ]}
+/>
               <div className="flex-1 p-6 bg-cream-50">
                 <p className="text-sm text-ink-500">
                   ← Contenu de la page ici

@@ -44,7 +44,7 @@ export function ProductDeleteButton({ productId }: { productId: string }) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-gray-600">Confirmer ?</span>
+      <span className="text-xs text-ink-500">Confirmer ?</span>
       <Button
         variant="danger"
         size="sm"

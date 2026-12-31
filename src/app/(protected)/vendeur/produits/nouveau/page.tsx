@@ -43,10 +43,10 @@ export default async function NewProductPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-chocolate-900">
+        <h1 className="text-2xl font-bold text-ink-900">
           Nouveau produit
         </h1>
-        <p className="text-sm text-gray-600 mt-1">
+        <p className="text-sm text-ink-500 mt-1">
           Ajoutez une nouvelle création à votre catalogue
         </p>
       </div>

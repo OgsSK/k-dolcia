@@ -1,3 +1,5 @@
+// src/components/seller/product-form.tsx
+
 'use client'
 
 import { useState, useTransition } from 'react'
@@ -82,8 +84,17 @@ export function ProductForm({ categories, initialData }: ProductFormProps) {
 
       if (res && 'error' in res) {
         setError(res.error)
-      } else if (res && 'success' in res) {
-        router.push('/vendeur/produits')
+        return
+      }
+
+      if (res && 'success' in res) {
+        // ✅ Après création → direct sur la page d'édition du produit
+        //    où se trouve le bloc « Variantes et options »
+        if (!isEdit && res.productId) {
+          router.push(`/vendeur/produits/${res.productId}`)
+        } else {
+          router.push('/vendeur/produits')
+        }
         router.refresh()
       }
     })
@@ -128,7 +139,7 @@ export function ProductForm({ categories, initialData }: ProductFormProps) {
             name="category_id"
             defaultValue={initialData?.category_id ?? ''}
             required
-            className="flex h-10 w-full rounded-lg border border-chocolate-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate-500"
+            className="flex h-10 w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry-500"
           >
             <option value="">-- Choisir --</option>
             {categories.map((c) => (
@@ -162,7 +173,7 @@ export function ProductForm({ categories, initialData }: ProductFormProps) {
             name="availability"
             defaultValue={initialData?.availability ?? 'available'}
             required
-            className="flex h-10 w-full rounded-lg border border-chocolate-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-chocolate-500"
+            className="flex h-10 w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry-500"
           >
             {AVAILABILITY_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>

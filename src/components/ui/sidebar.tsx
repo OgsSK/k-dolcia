@@ -2,13 +2,53 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import {
+  LayoutDashboard,
+  Users,
+  ShoppingBag,
+  Package,
+  Star,
+  Tag,
+  Settings,
+  Wallet,
+  Store,
+  RotateCcw,
+  CreditCard,
+  type LucideIcon,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { LucideIcon } from 'lucide-react'
+
+export type SidebarIconName =
+  | 'dashboard'
+  | 'users'
+  | 'shopping-bag'
+  | 'package'
+  | 'star'
+  | 'tag'
+  | 'settings'
+  | 'wallet'
+  | 'store'
+  | 'refund'
+  | 'credit-card'
+
+const ICONS: Record<SidebarIconName, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  users: Users,
+  'shopping-bag': ShoppingBag,
+  package: Package,
+  star: Star,
+  tag: Tag,
+  settings: Settings,
+  wallet: Wallet,
+  store: Store,
+  refund: RotateCcw,
+  'credit-card': CreditCard,
+}
 
 export interface SidebarItem {
   href: string
   label: string
-  icon: LucideIcon
+  icon: SidebarIconName
   exact?: boolean
   badge?: number
 }
@@ -34,7 +74,7 @@ export function Sidebar({ items, section, onNavigate }: SidebarProps) {
           const active = item.exact
             ? pathname === item.href
             : pathname.startsWith(item.href)
-          const Icon = item.icon
+          const Icon = ICONS[item.icon] ?? LayoutDashboard
 
           return (
             <Link

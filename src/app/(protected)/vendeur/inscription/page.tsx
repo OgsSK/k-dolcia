@@ -1,11 +1,21 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { io } from 'next/cache'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Clock,
+  HelpCircle,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  TrendingUp,
+} from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -13,6 +23,8 @@ import { SellerSignupForm } from '@/components/seller/seller-signup-form'
 
 export const metadata: Metadata = {
   title: 'Devenir vendeur',
+  description:
+    "Rejoignez la marketplace du sucré au Mali et recevez vos premières commandes sur K'Dolcia.",
 }
 
 export const instant = false
@@ -36,29 +48,238 @@ export default async function SellerSignupPage() {
 
   if (seller) redirect('/vendeur')
 
+  // Commission par défaut (optionnel — affichée si dispo)
+  let commissionRate: number | null = null
+  try {
+    const { data: setting } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'default_commission_rate')
+      .maybeSingle()
+
+    if (setting?.value && typeof setting.value === 'object') {
+      const r = (setting.value as { rate?: unknown }).rate
+      if (typeof r === 'number') commissionRate = r
+    }
+  } catch {
+    // silencieux : si la table/policy n'est pas dispo on n'affiche juste pas la ligne
+  }
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-chocolate-900">
+    <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8 lg:py-12">
+      {/* Breadcrumb + Retour */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <nav className="text-sm text-ink-500" aria-label="Fil d'Ariane">
+          <Link href="/" className="hover:text-berry-600 transition-colors">
+            Accueil
+          </Link>
+          <span className="mx-2 text-ink-300">/</span>
+          <Link
+            href="/compte"
+            className="hover:text-berry-600 transition-colors"
+          >
+            Mon compte
+          </Link>
+          <span className="mx-2 text-ink-300">/</span>
+          <span className="text-ink-900" aria-current="page">
+            Devenir vendeur
+          </span>
+        </nav>
+
+        <Link
+          href="/compte"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-berry-600 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Retour
+        </Link>
+      </div>
+
+      {/* Header */}
+      <header className="mb-10 max-w-2xl">
+        <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-ink-900 tracking-tight">
           Devenir vendeur sur K&apos;Dolcia
         </h1>
-        <p className="mt-1 text-sm text-gray-600">
+        <p className="mt-3 text-base text-ink-500 leading-relaxed">
           Rejoignez la marketplace du sucré au Mali et recevez vos premières
           commandes.
         </p>
-      </div>
+      </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Votre candidature</CardTitle>
-          <CardDescription>
-            Tous les champs marqués * sont obligatoires
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <SellerSignupForm />
-        </CardContent>
-      </Card>
+      <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
+        {/* Formulaire */}
+        <div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Votre candidature</CardTitle>
+              <p className="text-sm text-ink-500">
+                Tous les champs marqués{' '}
+                <span className="text-berry-600 font-medium">*</span> sont
+                obligatoires
+              </p>
+            </CardHeader>
+            <CardContent>
+              <SellerSignupForm />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Colonne latérale */}
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          {/* Avantages */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                Pourquoi vendre sur K&apos;Dolcia ?
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex items-start gap-2.5">
+                <Store className="h-4 w-4 text-berry-600 shrink-0 mt-0.5" />
+                <p className="text-ink-700">
+                  Une vitrine dédiée à votre univers sucré, accessible 24h/24.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <TrendingUp className="h-4 w-4 text-berry-600 shrink-0 mt-0.5" />
+                <p className="text-ink-700">
+                  Des clients locaux qui cherchent activement des douceurs à
+                  Bamako.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="h-4 w-4 text-berry-600 shrink-0 mt-0.5" />
+                <p className="text-ink-700">
+                  Paiement sécurisé et versements suivis depuis votre espace.
+                </p>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Sparkles className="h-4 w-4 text-berry-600 shrink-0 mt-0.5" />
+                <p className="text-ink-700">
+                  Accompagnement humain de notre équipe à chaque étape.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Comment ça marche */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Comment ça marche ?</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ol className="space-y-3 text-sm">
+                <li className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-berry-50 text-berry-600 text-xs font-semibold">
+                    1
+                  </span>
+                  <div>
+                    <p className="font-medium text-ink-900">
+                      Envoyez votre candidature
+                    </p>
+                    <p className="text-xs text-ink-500 mt-0.5">
+                      Quelques informations sur votre activité et votre
+                      boutique.
+                    </p>
+                  </div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-berry-50 text-berry-600 text-xs font-semibold">
+                    2
+                  </span>
+                  <div>
+                    <p className="font-medium text-ink-900">
+                      Validation sous 48h
+                    </p>
+                    <p className="text-xs text-ink-500 mt-0.5">
+                      Notre équipe examine votre dossier et vous notifie.
+                    </p>
+                  </div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-berry-50 text-berry-600 text-xs font-semibold">
+                    3
+                  </span>
+                  <div>
+                    <p className="font-medium text-ink-900">
+                      Créez votre boutique
+                    </p>
+                    <p className="text-xs text-ink-500 mt-0.5">
+                      Logo, bannière, description, zones de livraison…
+                    </p>
+                  </div>
+                </li>
+                <li className="flex gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-berry-50 text-berry-600 text-xs font-semibold">
+                    4
+                  </span>
+                  <div>
+                    <p className="font-medium text-ink-900">
+                      Recevez vos commandes
+                    </p>
+                    <p className="text-xs text-ink-500 mt-0.5">
+                      Publiez vos produits et commencez à vendre.
+                    </p>
+                  </div>
+                </li>
+              </ol>
+
+              {commissionRate !== null && (
+                <div className="mt-4 rounded-lg border border-cream-300 bg-cream-100 p-3 text-xs text-ink-600">
+                  <p className="flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 text-ink-400" />
+                    Commission standard actuelle :{' '}
+                    <strong className="text-ink-900">
+                      {commissionRate} %
+                    </strong>{' '}
+                    sur les ventes.{' '}
+                    <Link
+                      href="/cgv-vendeur"
+                      className="text-berry-600 hover:underline"
+                    >
+                      Détails
+                    </Link>
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Aide */}
+          <Card>
+            <CardContent className="p-4 space-y-2 text-sm">
+              <p className="flex items-center gap-1.5 font-medium text-ink-900">
+                <HelpCircle className="h-4 w-4 text-ink-400" />
+                Des questions ?
+              </p>
+              <p className="text-ink-600 leading-relaxed">
+                Consultez la{' '}
+                <Link
+                  href="/faq-vendeur"
+                  className="text-berry-600 hover:underline font-medium"
+                >
+                  FAQ vendeur
+                </Link>{' '}
+                ou nos{' '}
+                <Link
+                  href="/cgv-vendeur"
+                  className="text-berry-600 hover:underline font-medium"
+                >
+                  conditions vendeur
+                </Link>
+                .
+              </p>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-1 text-sm font-medium text-berry-600 hover:text-berry-700 transition-colors"
+              >
+                Contacter l&apos;équipe
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
     </div>
   )
 }

@@ -2,8 +2,9 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/types/database'
 
-const PROTECTED_PREFIXES = ['/compte', '/vendeur', '/admin']
+const PROTECTED_PREFIXES = ['/compte', '/vendeur', '/admin', '/livreur']
 const AUTH_ROUTES = ['/connexion', '/inscription']
+const PUBLIC_EXCEPTIONS = ['/livreur/activation']
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -34,7 +35,20 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const pathname = request.nextUrl.pathname
-  const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))
+
+  // ⚠️ Ne pas rediriger les requêtes RSC (navigation <Link>).
+  // Sinon cliquer sur "Connexion" quand on est déjà loggé ne fait rien :
+  // le middleware redirige vers "/" où on est déjà.
+  const isRsc =
+    request.headers.get('rsc') === '1' ||
+    request.nextUrl.searchParams.has('_rsc')
+
+  const isPublicException = PUBLIC_EXCEPTIONS.some((p) =>
+    pathname.startsWith(p)
+  )
+  const isProtected =
+    !isPublicException &&
+    PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))
   const isAuthRoute = AUTH_ROUTES.some((r) => pathname.startsWith(r))
 
   if (isProtected && !user) {
@@ -44,9 +58,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (isAuthRoute && user) {
+  if (isAuthRoute && user && !isRsc) {
     const url = request.nextUrl.clone()
     url.pathname = '/'
+    url.searchParams.delete('redirect')
     return NextResponse.redirect(url)
   }
 

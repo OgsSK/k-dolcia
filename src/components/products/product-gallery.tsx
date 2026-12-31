@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 
 interface ProductGalleryProps {
   images: { url: string; is_primary: boolean }[]
@@ -8,7 +9,9 @@ interface ProductGalleryProps {
 }
 
 export function ProductGallery({ images, productName }: ProductGalleryProps) {
-  const sorted = [...images].sort((a, b) => Number(b.is_primary) - Number(a.is_primary))
+  const sorted = [...images].sort(
+    (a, b) => Number(b.is_primary) - Number(a.is_primary)
+  )
   const [activeIdx, setActiveIdx] = useState(0)
   const active = sorted[activeIdx]
 
@@ -22,12 +25,14 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
 
   return (
     <div className="space-y-3">
-      <div className="aspect-square bg-cream-100 rounded-xl overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+      <div className="relative aspect-square bg-cream-100 rounded-xl overflow-hidden">
+        <Image
           src={active.url}
           alt={productName}
-          className="w-full h-full object-cover"
+          fill
+          sizes="(max-width: 1024px) 100vw, 50vw"
+          priority
+          className="object-cover"
         />
       </div>
 
@@ -37,16 +42,17 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             <button
               key={img.url}
               onClick={() => setActiveIdx(i)}
-              className={`aspect-square rounded-lg overflow-hidden border-2 transition-colors ${
-                i === activeIdx ? 'border-chocolate-600' : 'border-transparent'
+              className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-colors ${
+                i === activeIdx ? 'border-berry-600' : 'border-transparent'
               }`}
               aria-label={`Image ${i + 1}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={img.url}
                 alt=""
-                className="w-full h-full object-cover"
+                fill
+                sizes="80px"
+                className="object-cover"
               />
             </button>
           ))}

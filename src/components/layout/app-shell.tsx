@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { io } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { Header } from './header'
 import { Footer } from './footer'
@@ -6,6 +7,8 @@ import { BottomNav } from '@/components/ui/bottom-nav'
 import { StickyCart } from '@/components/ui/sticky-cart'
 
 async function AppShellChrome() {
+  await io()
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -14,9 +17,10 @@ async function AppShellChrome() {
   let profile = null
   let cartCount = 0
   let cartTotal = 0
+  let notificationCount = 0
 
   if (user) {
-    const [profileRes, cartRes] = await Promise.all([
+    const [profileRes, cartRes, notifRes] = await Promise.all([
       supabase
         .from('user_profiles')
         .select('first_name, email, role')
@@ -27,7 +31,13 @@ async function AppShellChrome() {
         .select('id, cart_items(quantity, products(base_price))')
         .eq('user_id', user.id)
         .maybeSingle(),
+      supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('is_read', false),
     ])
+
     profile = profileRes.data
     const items = ((cartRes.data as any)?.cart_items ?? []) as any[]
     cartCount = items.reduce((s, i) => s + i.quantity, 0)
@@ -35,12 +45,14 @@ async function AppShellChrome() {
       (s, i) => s + i.quantity * (i.products?.base_price ?? 0),
       0
     )
+    notificationCount = notifRes.count ?? 0
   }
 
   return (
     <>
       <Header
         cartCount={cartCount}
+        notificationCount={notificationCount}
         user={
           profile
             ? {
@@ -59,11 +71,15 @@ async function AppShellChrome() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-cream-50">
+    <div className="flex min-h-screen flex-col bg-cream-50 pb-20 md:pb-0">
+      {/* ⚠️ pb-20 md:pb-0 est maintenant sur le conteneur EXTÉRIEUR */}
+      {/* → l'espace est APRÈS le Footer (pour la BottomNav fixe), */}
+      {/* → plus entre le contenu et le Footer. */}
+
       <Suspense fallback={<Header user={null} />}>
         <AppShellChrome />
       </Suspense>
-      <main className="flex-1 pb-20 md:pb-0">{children}</main>
+      <main className="flex-1">{children}</main>
       <Footer />
     </div>
   )

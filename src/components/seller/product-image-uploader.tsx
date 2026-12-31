@@ -98,7 +98,7 @@ export function ProductImageUploader({
               <X className="h-3 w-3" />
             </button>
             {index === 0 && (
-              <span className="absolute bottom-1 left-1 text-[10px] bg-chocolate-600 text-white px-1.5 py-0.5 rounded">
+              <span className="absolute bottom-1 left-1 text-[10px] bg-berry-600 text-white px-1.5 py-0.5 rounded">
                 Principale
               </span>
             )}
@@ -106,13 +106,13 @@ export function ProductImageUploader({
         ))}
 
         {value.length < maxImages && (
-          <label className="aspect-square rounded-lg border-2 border-dashed border-chocolate-200 flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-chocolate-50 transition-colors">
+          <label className="aspect-square rounded-lg border-2 border-dashed border-ink-200 flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-cream-200 transition-colors">
             {uploading ? (
-              <Loader2 className="h-5 w-5 text-chocolate-500 animate-spin" />
+              <Loader2 className="h-5 w-5 text-berry-500 animate-spin" />
             ) : (
               <>
-                <Upload className="h-5 w-5 text-chocolate-500" />
-                <span className="text-xs text-chocolate-600 text-center px-2">
+                <Upload className="h-5 w-5 text-berry-500" />
+                <span className="text-xs text-berry-600 text-center px-2">
                   Ajouter
                 </span>
               </>
@@ -129,7 +129,7 @@ export function ProductImageUploader({
         )}
       </div>
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-ink-400">
         {value.length}/{maxImages} image(s). Max 5 Mo par image. La première est
         utilisée comme photo principale.
       </p>

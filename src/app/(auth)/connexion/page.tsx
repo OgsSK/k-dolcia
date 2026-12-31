@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import {
   Card,
   CardContent,
@@ -13,6 +14,10 @@ export const metadata: Metadata = {
   description: "Connectez-vous à votre compte K'Dolcia",
 }
 
+// ⚠️ Obligatoire avec Next 16 + cacheComponents
+// Sinon la navigation client <Link> vers /connexion est bloquée.
+export const instant = false
+
 export default function LoginPage() {
   return (
     <Card>
@@ -23,7 +28,9 @@ export default function LoginPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <LoginForm />
+        <Suspense fallback={null}>
+          <LoginForm />
+        </Suspense>
       </CardContent>
     </Card>
   )

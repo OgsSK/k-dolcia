@@ -10,10 +10,14 @@ export default function AuthLayout({
       <header className="p-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 font-bold text-xl text-chocolate-900 hover:text-chocolate-700 transition-colors"
+          className="inline-flex items-baseline hover:opacity-80 transition-opacity"
         >
-          <span aria-hidden>🍰</span>
-          <span>K&apos;Dolcia</span>
+          <span className="font-serif text-2xl font-bold text-ink-900 tracking-tight">
+            K&apos;Dolcia
+          </span>
+          <span className="font-serif text-2xl font-bold text-honey-500 ml-0.5">
+            .
+          </span>
         </Link>
       </header>
       <main className="flex-1 flex items-center justify-center px-4 py-8">

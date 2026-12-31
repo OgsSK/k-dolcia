@@ -1,3 +1,5 @@
+// src/app/(protected)/(customer)/panier/page.tsx
+
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -6,7 +8,7 @@ import { ShoppingBag } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { CartItemRow } from '@/components/cart/cart-item-row'
+import { CartItemRow, type CartOptionSnapshot } from '@/components/cart/cart-item-row'
 
 export const metadata: Metadata = { title: 'Mon panier' }
 export const instant = false
@@ -28,8 +30,8 @@ export default async function CartPage() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 text-center">
         <ShoppingBag className="h-12 w-12 text-chocolate-300 mx-auto mb-4" />
-        <h1 className="text-2xl font-bold text-chocolate-900">Votre panier est vide</h1>
-        <p className="text-gray-600 mt-2">Découvrez nos douceurs et commencez vos achats.</p>
+        <h1 className="text-2xl font-bold text-ink-900">Votre panier est vide</h1>
+        <p className="text-ink-500 mt-2">Découvrez nos douceurs et commencez vos achats.</p>
         <Button asChild className="mt-6">
           <Link href="/categories">Explorer les catégories</Link>
         </Button>
@@ -41,7 +43,7 @@ export default async function CartPage() {
     .from('cart_items')
     .select(
       `
-      id, quantity, unit_price, notes,
+      id, quantity, unit_price, notes, selected_options,
       products ( id, slug, name, base_price, availability,
         product_images ( url, is_primary, display_order )
       )
@@ -64,10 +66,13 @@ export default async function CartPage() {
       [...imgs].sort((a: any, b: any) => a.display_order - b.display_order)[0]?.url ??
       null
 
+    const unitPrice = Number(item.unit_price ?? p.base_price)
+
     validItems.push({
       id: item.id,
       quantity: item.quantity,
-      unit_price: p.base_price, // prix actuel du produit
+      unit_price: unitPrice,
+      selected_options: (item.selected_options ?? null) as CartOptionSnapshot[] | null,
       product: {
         id: p.id,
         slug: p.slug,
@@ -76,18 +81,18 @@ export default async function CartPage() {
         image_url: primary,
       },
     })
-    subtotal += p.base_price * item.quantity
+    subtotal += unitPrice * item.quantity
   }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-2xl font-bold text-chocolate-900 mb-6">Mon panier</h1>
+      <h1 className="text-2xl font-bold text-ink-900 mb-6">Mon panier</h1>
 
-      <div className="mb-4 text-sm text-gray-600">
+      <div className="mb-4 text-sm text-ink-500">
         Boutique :{' '}
         <Link
           href={`/boutiques/${store.slug}`}
-          className="text-chocolate-600 hover:underline font-medium"
+          className="text-berry-600 hover:underline font-medium"
         >
           {store.name}
         </Link>
@@ -102,12 +107,12 @@ export default async function CartPage() {
       <Card>
         <CardContent className="p-5">
           <div className="flex justify-between text-base mb-2">
-            <span className="text-gray-600">Sous-total</span>
-            <span className="font-bold text-chocolate-900">
+            <span className="text-ink-500">Sous-total</span>
+            <span className="font-bold text-ink-900">
               {subtotal.toLocaleString('fr-FR')} FCFA
             </span>
           </div>
-          <p className="text-xs text-gray-500 mb-4">
+          <p className="text-xs text-ink-400 mb-4">
             Frais de livraison calculés à l&apos;étape suivante
           </p>
           <Button asChild size="lg" className="w-full">
