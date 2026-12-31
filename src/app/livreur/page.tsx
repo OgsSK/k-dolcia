@@ -1,3 +1,4 @@
+import { PwaSetupCard } from '@/components/pwa/pwa-setup-card'
 // src/app/livreur/page.tsx
 
 import type { Metadata } from 'next'
@@ -89,6 +90,7 @@ export default async function DriverDashboardPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 space-y-6">
       <DriverRealtime driverId={ctx.id} />
+      <PwaSetupCard audience="driver" hideWhenDone />
 
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">

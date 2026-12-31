@@ -283,3 +283,9 @@
   .print-hide { display: none !important; }
   @page { margin: 14mm; }
 }
+
+@keyframes kd-drop-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kd-drop-up { animation: kd-drop-up 320ms var(--ease-out) both; }

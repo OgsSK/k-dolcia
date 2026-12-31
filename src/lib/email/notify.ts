@@ -1,6 +1,28 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createNotification } from '@/lib/notifications'
 import { sendEmail } from './send'
+import { userHasPush } from '@/lib/push'
+
+// Emails toujours envoyés (argent, compte, décisions importantes) même si le push est actif
+const ESSENTIAL_EMAIL_TYPES = new Set([
+  'commission_invoice',
+  'commission_overdue_reminder',
+  'commission_store_hidden',
+  'commission_store_restored',
+  'seller_approved',
+  'seller_refused',
+  'seller_suspended',
+  'seller_reactivated',
+  'client_suspended',
+  'client_reactivated',
+  'store_suspended',
+  'refund_approved',
+  'refund_rejected',
+  'refund_completed',
+  'order_payment_expired',
+  'payout_paid',
+  'payout_created',
+])
 
 interface NotifyParams {
   userId: string
@@ -32,8 +54,9 @@ export async function notifyAndEmail(params: NotifyParams): Promise<void> {
     console.error('[notifyAndEmail] in-app failed:', err)
   }
 
-  // 2. Email (optionnel)
+  // 2. Email : seulement si essentiel ou si l'utilisateur n'a pas activé le push
   if (!params.email) return
+  if (!ESSENTIAL_EMAIL_TYPES.has(params.type) && (await userHasPush(params.userId))) return
 
   try {
     const admin = createAdminClient()

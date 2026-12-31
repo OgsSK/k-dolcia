@@ -1,14 +1,17 @@
 import type { NextConfig } from 'next'
 
+// Aperçu Emergent : autorise l'affichage dans le panneau d'aperçu (iframe)
+const isPreview = process.env.EMERGENT_PREVIEW === '1'
+const frameAncestors = isPreview
+  ? "frame-ancestors 'self' https://*.emergentagent.com https://*.emergent.sh https://emergent.sh https://*.emergentcf.cloud"
+  : "frame-ancestors 'none'"
+
 const securityHeaders = [
   {
     key: 'Strict-Transport-Security',
     value: 'max-age=31536000; includeSubDomains',
   },
-  {
-    key: 'X-Frame-Options',
-    value: 'DENY',
-  },
+  ...(isPreview ? [] : [{ key: 'X-Frame-Options', value: 'DENY' }]),
   {
     key: 'X-Content-Type-Options',
     value: 'nosniff',
@@ -30,7 +33,7 @@ const securityHeaders = [
       "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in",
       "font-src 'self' data:",
       "connect-src 'self' https://*.supabase.co https://*.supabase.in wss://*.supabase.co wss://*.supabase.in",
-      "frame-ancestors 'none'",
+      frameAncestors,
       "base-uri 'self'",
       "form-action 'self'",
       "object-src 'none'",
@@ -50,6 +53,17 @@ const nextConfig: NextConfig = {
   },
 
   allowedDevOrigins: ['192.168.129.48', 'localhost', '127.0.0.1'],
+
+  // Aperçu Emergent : la requête passe par un proxy dont l'origine diffère
+  ...(isPreview
+    ? {
+        experimental: {
+          serverActions: {
+            allowedOrigins: ['**.emergentagent.com', '**.emergentcf.cloud'],
+          },
+        },
+      }
+    : {}),
 
   images: {
     remotePatterns: [

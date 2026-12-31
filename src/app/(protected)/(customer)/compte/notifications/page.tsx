@@ -1,3 +1,4 @@
+import { PwaSetupCard } from '@/components/pwa/pwa-setup-card'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -75,6 +76,10 @@ export default async function NotificationsPage({
       </div>
 
       {/* Tabs */}
+      <div className="mb-6">
+        <PwaSetupCard />
+      </div>
+
       <div className="mb-6 flex items-center gap-1 border-b border-cream-300">
         {tabs.map((t) => {
           const active = t.key === filter

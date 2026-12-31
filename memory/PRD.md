@@ -37,9 +37,16 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - Seller: SMS screenshot upload; monthly printable statement /vendeur/finances/releve/YYYY-MM (window.print -> PDF)
 - Admin: per-store rate input in Commissions > Boutiques; signed links to proofs
 
+## Dec 2026 — Preview + Web Push PWA
+- Emergent preview: /app/frontend/{package.json,start.sh,build.sh} run `next start` on :3000 (build via `bash frontend/build.sh`, EMERGENT_PREVIEW=1 allows iframe + server action origins); /app/backend/server.py = FastAPI proxy :8001 -> :3000 for /api. Both gitignored.
+- Web push: web-push lib, tables push_subscriptions + app_secrets (VAPID auto-generated, stored in DB), /api/push (GET key, POST subscribe ?test=1, DELETE). Every createNotification also sends a push (after()). Emails skipped when user has push unless type in ESSENTIAL_EMAIL_TYPES (lib/email/notify.ts)
+- SW v4: push + notificationclick. InstallPrompt = nudge (push first, then install; snooze 3/7 days), PwaSetupCard in /compte/notifications, /vendeur, /livreur (always retrievable)
+
 ## Backlog
 - P2: admin-refund-actions & delete-account still use router.refresh()
 
 - P2: payment instructions show current-month amount when nothing is due yet
 - P2: admin breadcrumb strip above admin header
 - P2: 'En retard' tab counts manual hides with 0 due
+
+- P1: time-based push reminders (seller pending orders, driver pending pickups) need a more frequent cron than daily

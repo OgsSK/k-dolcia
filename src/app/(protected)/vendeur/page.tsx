@@ -1,3 +1,4 @@
+import { PwaSetupCard } from '@/components/pwa/pwa-setup-card'
 // src/app/(protected)/vendeur/page.tsx
 
 import type { Metadata } from 'next'
@@ -634,6 +635,8 @@ export default async function SellerDashboardPage({
           </CardContent>
         </Card>
       )}
+
+      {isApproved && <PwaSetupCard audience="seller" hideWhenDone />}
 
       {/* ===== État de la commission ===== */}
       {isApproved && commissionStatus && (

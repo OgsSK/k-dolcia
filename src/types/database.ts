@@ -2579,6 +2579,18 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; user_agent: string | null; created_at: string; last_used_at: string | null }
+        Insert: { id?: string; user_id: string; endpoint: string; p256dh: string; auth: string; user_agent?: string | null; created_at?: string; last_used_at?: string | null }
+        Update: { id?: string; user_id?: string; endpoint?: string; p256dh?: string; auth?: string; user_agent?: string | null; created_at?: string; last_used_at?: string | null }
+        Relationships: []
+      }
+      app_secrets: {
+        Row: { key: string; value: Json; created_at: string }
+        Insert: { key: string; value: Json; created_at?: string }
+        Update: { key?: string; value?: Json; created_at?: string }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

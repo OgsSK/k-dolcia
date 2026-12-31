@@ -1,4 +1,4 @@
-const CACHE = 'kdolcia-v3'
+const CACHE = 'kdolcia-v4'
 const PAGES = 'kdolcia-pages-v1'
 const IMAGES = 'kdolcia-images-v1'
 const KEEP = [CACHE, PAGES, IMAGES]
@@ -124,4 +124,44 @@ self.addEventListener('fetch', (event) => {
     )
   }
   // Tout le reste (RSC, données, API) passe sans intermédiaire
+})
+
+// ===== Notifications push =====
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { title: "K'Dolcia", body: event.data ? event.data.text() : '' }
+  }
+  const title = data.title || "K'Dolcia"
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: '/icon',
+      badge: '/icon',
+      tag: data.tag || undefined,
+      renotify: Boolean(data.tag),
+      data: { url: data.url || '/' },
+      vibrate: [120, 60, 120],
+    })
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = new URL(event.notification.data?.url || '/', self.location.origin).href
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const w of wins) {
+        if ('focus' in w) {
+          await w.focus()
+          if ('navigate' in w) return w.navigate(target)
+          return
+        }
+      }
+      return self.clients.openWindow(target)
+    })()
+  )
 })
