@@ -19,13 +19,17 @@ export type Database = {
           city: string | null
           created_at: string | null
           district: string | null
+          geocoded_at: string | null
+          geocoded_label: string | null
           id: string
           is_default: boolean | null
           label: string | null
           landmark: string | null
           latitude: number | null
+          location_enabled: boolean
           longitude: number | null
           phone: string | null
+          place_id: string | null
           street: string | null
           updated_at: string | null
           user_id: string
@@ -35,13 +39,17 @@ export type Database = {
           city?: string | null
           created_at?: string | null
           district?: string | null
+          geocoded_at?: string | null
+          geocoded_label?: string | null
           id?: string
           is_default?: boolean | null
           label?: string | null
           landmark?: string | null
           latitude?: number | null
+          location_enabled?: boolean
           longitude?: number | null
           phone?: string | null
+          place_id?: string | null
           street?: string | null
           updated_at?: string | null
           user_id: string
@@ -50,13 +58,17 @@ export type Database = {
           city?: string | null
           created_at?: string | null
           district?: string | null
+          geocoded_at?: string | null
+          geocoded_label?: string | null
           id?: string
           is_default?: boolean | null
           label?: string | null
           landmark?: string | null
           latitude?: number | null
+          location_enabled?: boolean
           longitude?: number | null
           phone?: string | null
+          place_id?: string | null
           street?: string | null
           updated_at?: string | null
           user_id?: string
@@ -198,6 +210,63 @@ export type Database = {
           },
         ]
       }
+      commission_payments: {
+        Row: {
+          amount: number
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string
+          id: string
+          method: Database["public"]["Enums"]["commission_payment_method"]
+          notes: string | null
+          reference: string | null
+          rejection_reason: string | null
+          seller_id: string
+          status: Database["public"]["Enums"]["commission_payment_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          method: Database["public"]["Enums"]["commission_payment_method"]
+          notes?: string | null
+          reference?: string | null
+          rejection_reason?: string | null
+          seller_id: string
+          status?: Database["public"]["Enums"]["commission_payment_status"]
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          method?: Database["public"]["Enums"]["commission_payment_method"]
+          notes?: string | null
+          reference?: string | null
+          rejection_reason?: string | null
+          seller_id?: string
+          status?: Database["public"]["Enums"]["commission_payment_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commission_payments_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "seller_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commission_settings: {
         Row: {
           created_at: string | null
@@ -333,6 +402,99 @@ export type Database = {
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drivers: {
+        Row: {
+          activated_at: string | null
+          created_at: string | null
+          created_by: string | null
+          email: string
+          full_name: string | null
+          id: string
+          invite_expires_at: string | null
+          invite_token: string | null
+          invited_at: string | null
+          is_active: boolean
+          is_primary: boolean
+          is_suspended: boolean
+          phone: string | null
+          store_id: string
+          suspended_at: string | null
+          suspended_by: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          email: string
+          full_name?: string | null
+          id?: string
+          invite_expires_at?: string | null
+          invite_token?: string | null
+          invited_at?: string | null
+          is_active?: boolean
+          is_primary?: boolean
+          is_suspended?: boolean
+          phone?: string | null
+          store_id: string
+          suspended_at?: string | null
+          suspended_by?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          activated_at?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          email?: string
+          full_name?: string | null
+          id?: string
+          invite_expires_at?: string | null
+          invite_token?: string | null
+          invited_at?: string | null
+          is_active?: boolean
+          is_primary?: boolean
+          is_suspended?: boolean
+          phone?: string | null
+          store_id?: string
+          suspended_at?: string | null
+          suspended_by?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drivers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drivers_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drivers_suspended_by_fkey"
+            columns: ["suspended_by"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drivers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -578,6 +740,7 @@ export type Database = {
       orders: {
         Row: {
           accepted_at: string | null
+          awaiting_payment_since: string | null
           cancelled_at: string | null
           cancelled_reason: string | null
           client_id: string
@@ -589,13 +752,39 @@ export type Database = {
           created_at: string | null
           currency: string | null
           delivered_at: string | null
+          delivered_by: string | null
+          delivered_via: string | null
           delivery_address: Json | null
           delivery_fee: number | null
           delivery_mode: Database["public"]["Enums"]["delivery_mode"]
+          delivery_otp: string | null
+          delivery_otp_attempts: number
+          delivery_otp_generated_at: string | null
+          delivery_otp_locked_until: string | null
           delivery_zone_id: string | null
+          delivery_zone_name: string | null
           discount_amount: number | null
+          driver_accepted_at: string | null
+          driver_id: string | null
+          driver_refusal_reason: string | null
+          driver_refused_at: string | null
           id: string
           order_number: string
+          payment_dispute_reason: string | null
+          payment_disputed_at: string | null
+          payment_expired_at: string | null
+          payment_method: Database["public"]["Enums"]["payment_method"] | null
+          payment_proof_url: string | null
+          payment_reference: string | null
+          payment_reminder_sent_at: string | null
+          payment_sender_name: string | null
+          payment_sender_phone: string | null
+          payment_status: Database["public"]["Enums"]["payment_status"] | null
+          payment_validated_at: string | null
+          payment_validated_by: string | null
+          promotion_code: string | null
+          promotion_id: string | null
+          promotion_name: string | null
           ready_at: string | null
           refusal_reason: string | null
           scheduled_for: string | null
@@ -610,6 +799,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accepted_at?: string | null
+          awaiting_payment_since?: string | null
           cancelled_at?: string | null
           cancelled_reason?: string | null
           client_id: string
@@ -621,13 +811,39 @@ export type Database = {
           created_at?: string | null
           currency?: string | null
           delivered_at?: string | null
+          delivered_by?: string | null
+          delivered_via?: string | null
           delivery_address?: Json | null
           delivery_fee?: number | null
           delivery_mode: Database["public"]["Enums"]["delivery_mode"]
+          delivery_otp?: string | null
+          delivery_otp_attempts?: number
+          delivery_otp_generated_at?: string | null
+          delivery_otp_locked_until?: string | null
           delivery_zone_id?: string | null
+          delivery_zone_name?: string | null
           discount_amount?: number | null
+          driver_accepted_at?: string | null
+          driver_id?: string | null
+          driver_refusal_reason?: string | null
+          driver_refused_at?: string | null
           id?: string
           order_number: string
+          payment_dispute_reason?: string | null
+          payment_disputed_at?: string | null
+          payment_expired_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          payment_proof_url?: string | null
+          payment_reference?: string | null
+          payment_reminder_sent_at?: string | null
+          payment_sender_name?: string | null
+          payment_sender_phone?: string | null
+          payment_status?: Database["public"]["Enums"]["payment_status"] | null
+          payment_validated_at?: string | null
+          payment_validated_by?: string | null
+          promotion_code?: string | null
+          promotion_id?: string | null
+          promotion_name?: string | null
           ready_at?: string | null
           refusal_reason?: string | null
           scheduled_for?: string | null
@@ -641,6 +857,7 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
+          awaiting_payment_since?: string | null
           cancelled_at?: string | null
           cancelled_reason?: string | null
           client_id?: string
@@ -652,13 +869,39 @@ export type Database = {
           created_at?: string | null
           currency?: string | null
           delivered_at?: string | null
+          delivered_by?: string | null
+          delivered_via?: string | null
           delivery_address?: Json | null
           delivery_fee?: number | null
           delivery_mode?: Database["public"]["Enums"]["delivery_mode"]
+          delivery_otp?: string | null
+          delivery_otp_attempts?: number
+          delivery_otp_generated_at?: string | null
+          delivery_otp_locked_until?: string | null
           delivery_zone_id?: string | null
+          delivery_zone_name?: string | null
           discount_amount?: number | null
+          driver_accepted_at?: string | null
+          driver_id?: string | null
+          driver_refusal_reason?: string | null
+          driver_refused_at?: string | null
           id?: string
           order_number?: string
+          payment_dispute_reason?: string | null
+          payment_disputed_at?: string | null
+          payment_expired_at?: string | null
+          payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          payment_proof_url?: string | null
+          payment_reference?: string | null
+          payment_reminder_sent_at?: string | null
+          payment_sender_name?: string | null
+          payment_sender_phone?: string | null
+          payment_status?: Database["public"]["Enums"]["payment_status"] | null
+          payment_validated_at?: string | null
+          payment_validated_by?: string | null
+          promotion_code?: string | null
+          promotion_id?: string | null
+          promotion_name?: string | null
           ready_at?: string | null
           refusal_reason?: string | null
           scheduled_for?: string | null
@@ -672,10 +915,31 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "orders_delivered_by_fkey"
+            columns: ["delivered_by"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "orders_delivery_zone_id_fkey"
             columns: ["delivery_zone_id"]
             isOneToOne: false
             referencedRelation: "delivery_zones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
             referencedColumns: ["id"]
           },
           {
@@ -946,6 +1210,51 @@ export type Database = {
           },
         ]
       }
+      product_option_groups: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          image_url: string | null
+          is_required: boolean
+          name: string
+          product_id: string
+          selection_type: Database["public"]["Enums"]["option_selection_type"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          is_required?: boolean
+          name: string
+          product_id: string
+          selection_type?: Database["public"]["Enums"]["option_selection_type"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          is_required?: boolean
+          name?: string
+          product_id?: string
+          selection_type?: Database["public"]["Enums"]["option_selection_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_option_groups_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_option_values: {
         Row: {
           additional_price: number | null
@@ -972,48 +1281,52 @@ export type Database = {
           label?: string
           option_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "product_option_values_option_id_fkey"
-            columns: ["option_id"]
-            isOneToOne: false
-            referencedRelation: "product_options"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       product_options: {
         Row: {
-          display_order: number | null
+          created_at: string
+          display_order: number
+          group_id: string
           id: string
-          is_multiple: boolean | null
-          is_required: boolean | null
+          image_url: string | null
+          is_active: boolean
+          is_default: boolean
           name: string
-          product_id: string
+          price_delta: number
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
-          display_order?: number | null
+          created_at?: string
+          display_order?: number
+          group_id: string
           id?: string
-          is_multiple?: boolean | null
-          is_required?: boolean | null
+          image_url?: string | null
+          is_active?: boolean
+          is_default?: boolean
           name: string
-          product_id: string
+          price_delta?: number
+          updated_at?: string
         }
         Update: {
-          display_order?: number | null
+          created_at?: string
+          display_order?: number
+          group_id?: string
           id?: string
-          is_multiple?: boolean | null
-          is_required?: boolean | null
+          image_url?: string | null
+          is_active?: boolean
+          is_default?: boolean
           name?: string
-          product_id?: string
+          price_delta?: number
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "product_options_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: "product_options_group_id_fkey"
+            columns: ["group_id"]
             isOneToOne: false
-            referencedRelation: "products"
+            referencedRelation: "product_option_groups"
             referencedColumns: ["id"]
           },
         ]
@@ -1233,6 +1546,49 @@ export type Database = {
           },
         ]
       }
+      promotion_uses: {
+        Row: {
+          amount_discounted: number
+          client_id: string
+          id: string
+          order_id: string
+          promotion_id: string
+          used_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_discounted: number
+          client_id: string
+          id?: string
+          order_id: string
+          promotion_id: string
+          used_at?: string
+        }
+        Update: {
+          amount_discounted?: number
+          client_id?: string
+          id?: string
+          order_id?: string
+          promotion_id?: string
+          used_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_uses_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promotion_uses_promotion_id_fkey"
+            columns: ["promotion_id"]
+            isOneToOne: false
+            referencedRelation: "promotions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       promotions: {
         Row: {
           code: string | null
@@ -1315,45 +1671,141 @@ export type Database = {
           },
         ]
       }
+      refund_messages: {
+        Row: {
+          attachments: NonNullable<Json>
+          author_id: string
+          author_role: string
+          created_at: string
+          id: string
+          message: string
+          refund_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          author_id: string
+          author_role: string
+          created_at?: string
+          id?: string
+          message: string
+          refund_id: string
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          author_id?: string
+          author_role?: string
+          created_at?: string
+          id?: string
+          message?: string
+          refund_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refund_messages_refund_id_fkey"
+            columns: ["refund_id"]
+            isOneToOne: false
+            referencedRelation: "refunds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       refunds: {
         Row: {
           amount: number
+          approved_amount: number | null
+          attachments: Json | null
           automatic: boolean | null
+          category: string | null
+          commission_refunded: number | null
+          completed_at: string | null
+          completed_by: string | null
           created_at: string | null
+          decision_at: string | null
+          decision_by: string | null
+          decision_reason: string | null
+          escalated_at: string | null
+          escalation_reason: string | null
           id: string
+          info_requested_at: string | null
+          info_requested_by: string | null
           initiated_by: string | null
+          notes: string | null
           order_id: string
           payment_id: string | null
           processed_at: string | null
           reason: string
           refund_reference: string | null
+          refund_type: string | null
+          refusal_reason: string | null
+          requested_amount: number | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           status: Database["public"]["Enums"]["refund_status"] | null
         }
         ComputedFields: never
         Insert: {
           amount: number
+          approved_amount?: number | null
+          attachments?: Json | null
           automatic?: boolean | null
+          category?: string | null
+          commission_refunded?: number | null
+          completed_at?: string | null
+          completed_by?: string | null
           created_at?: string | null
+          decision_at?: string | null
+          decision_by?: string | null
+          decision_reason?: string | null
+          escalated_at?: string | null
+          escalation_reason?: string | null
           id?: string
+          info_requested_at?: string | null
+          info_requested_by?: string | null
           initiated_by?: string | null
+          notes?: string | null
           order_id: string
           payment_id?: string | null
           processed_at?: string | null
           reason: string
           refund_reference?: string | null
+          refund_type?: string | null
+          refusal_reason?: string | null
+          requested_amount?: number | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: Database["public"]["Enums"]["refund_status"] | null
         }
         Update: {
           amount?: number
+          approved_amount?: number | null
+          attachments?: Json | null
           automatic?: boolean | null
+          category?: string | null
+          commission_refunded?: number | null
+          completed_at?: string | null
+          completed_by?: string | null
           created_at?: string | null
+          decision_at?: string | null
+          decision_by?: string | null
+          decision_reason?: string | null
+          escalated_at?: string | null
+          escalation_reason?: string | null
           id?: string
+          info_requested_at?: string | null
+          info_requested_by?: string | null
           initiated_by?: string | null
+          notes?: string | null
           order_id?: string
           payment_id?: string | null
           processed_at?: string | null
           reason?: string
           refund_reference?: string | null
+          refund_type?: string | null
+          refusal_reason?: string | null
+          requested_amount?: number | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           status?: Database["public"]["Enums"]["refund_status"] | null
         }
         Relationships: [
@@ -1411,11 +1863,14 @@ export type Database = {
       }
       reviews: {
         Row: {
+          aspects: Json | null
+          author_name: string | null
           client_id: string
           comment: string | null
           created_at: string | null
           flagged_count: number | null
           id: string
+          is_anonymous: boolean
           is_verified: boolean | null
           moderation_status:
             | Database["public"]["Enums"]["moderation_status"]
@@ -1430,11 +1885,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aspects?: Json | null
+          author_name?: string | null
           client_id: string
           comment?: string | null
           created_at?: string | null
           flagged_count?: number | null
           id?: string
+          is_anonymous?: boolean
           is_verified?: boolean | null
           moderation_status?:
             | Database["public"]["Enums"]["moderation_status"]
@@ -1448,11 +1906,14 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          aspects?: Json | null
+          author_name?: string | null
           client_id?: string
           comment?: string | null
           created_at?: string | null
           flagged_count?: number | null
           id?: string
+          is_anonymous?: boolean
           is_verified?: boolean | null
           moderation_status?:
             | Database["public"]["Enums"]["moderation_status"]
@@ -1540,6 +2001,10 @@ export type Database = {
           approved_at: string | null
           approved_by: string | null
           business_name: string
+          commission_cycle_started_at: string | null
+          commission_invoice_sent_at: string | null
+          commission_last_reminder_at: string | null
+          commission_overdue_since: string | null
           contact_email: string | null
           contact_phone: string | null
           created_at: string | null
@@ -1550,6 +2015,9 @@ export type Database = {
           rejected_reason: string | null
           status: Database["public"]["Enums"]["seller_status"]
           submitted_at: string | null
+          suspended_at: string | null
+          suspended_by: string | null
+          suspension_reason: string | null
           updated_at: string | null
           user_id: string
           verification_notes: string | null
@@ -1560,6 +2028,10 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           business_name: string
+          commission_cycle_started_at?: string | null
+          commission_invoice_sent_at?: string | null
+          commission_last_reminder_at?: string | null
+          commission_overdue_since?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string | null
@@ -1570,6 +2042,9 @@ export type Database = {
           rejected_reason?: string | null
           status?: Database["public"]["Enums"]["seller_status"]
           submitted_at?: string | null
+          suspended_at?: string | null
+          suspended_by?: string | null
+          suspension_reason?: string | null
           updated_at?: string | null
           user_id: string
           verification_notes?: string | null
@@ -1579,6 +2054,10 @@ export type Database = {
           approved_at?: string | null
           approved_by?: string | null
           business_name?: string
+          commission_cycle_started_at?: string | null
+          commission_invoice_sent_at?: string | null
+          commission_last_reminder_at?: string | null
+          commission_overdue_since?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string | null
@@ -1589,6 +2068,9 @@ export type Database = {
           rejected_reason?: string | null
           status?: Database["public"]["Enums"]["seller_status"]
           submitted_at?: string | null
+          suspended_at?: string | null
+          suspended_by?: string | null
+          suspension_reason?: string | null
           updated_at?: string | null
           user_id?: string
           verification_notes?: string | null
@@ -1667,97 +2149,205 @@ export type Database = {
           },
         ]
       }
+      store_reports: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          seen_at: string | null
+          seen_by: string | null
+          status: Database["public"]["Enums"]["store_report_status"]
+          store_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          seen_at?: string | null
+          seen_by?: string | null
+          status?: Database["public"]["Enums"]["store_report_status"]
+          store_id: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          seen_at?: string | null
+          seen_by?: string | null
+          status?: Database["public"]["Enums"]["store_report_status"]
+          store_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_reports_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stores: {
         Row: {
+          accepts_cash_on_delivery: boolean
           accepts_delivery: boolean | null
+          accepts_online_payment: boolean
           accepts_pickup: boolean | null
           address_text: string | null
+          auto_assign_drivers: boolean
           average_rating: number | null
+          business_hours: Json | null
           city: string | null
           cover_url: string | null
           created_at: string | null
           description: string | null
           district: string | null
           email: string | null
+          geocoded_at: string | null
+          geocoded_label: string | null
           id: string
           is_active: boolean | null
+          is_manually_closed: boolean
           is_open: boolean | null
           landmark: string | null
           latitude: number | null
           logo_url: string | null
           longitude: number | null
+          manually_closed_reason: string | null
+          manually_closed_until: string | null
           max_concurrent_orders: number | null
           min_preparation_minutes: number | null
+          mobile_money_number: string | null
+          mobile_money_provider: string
+          mobile_money_provider_label: string | null
           moderation_status:
             | Database["public"]["Enums"]["moderation_status"]
             | null
           name: string
+          online_payment_instructions: string | null
           phone: string | null
+          place_id: string | null
           seller_id: string
           slug: string
+          status_note: string | null
+          timezone: string
           total_reviews: number | null
           updated_at: string | null
+          whatsapp_phone: string | null
         }
         ComputedFields: never
         Insert: {
+          accepts_cash_on_delivery?: boolean
           accepts_delivery?: boolean | null
+          accepts_online_payment?: boolean
           accepts_pickup?: boolean | null
           address_text?: string | null
+          auto_assign_drivers?: boolean
           average_rating?: number | null
+          business_hours?: Json | null
           city?: string | null
           cover_url?: string | null
           created_at?: string | null
           description?: string | null
           district?: string | null
           email?: string | null
+          geocoded_at?: string | null
+          geocoded_label?: string | null
           id?: string
           is_active?: boolean | null
+          is_manually_closed?: boolean
           is_open?: boolean | null
           landmark?: string | null
           latitude?: number | null
           logo_url?: string | null
           longitude?: number | null
+          manually_closed_reason?: string | null
+          manually_closed_until?: string | null
           max_concurrent_orders?: number | null
           min_preparation_minutes?: number | null
+          mobile_money_number?: string | null
+          mobile_money_provider?: string
+          mobile_money_provider_label?: string | null
           moderation_status?:
             | Database["public"]["Enums"]["moderation_status"]
             | null
           name: string
+          online_payment_instructions?: string | null
           phone?: string | null
+          place_id?: string | null
           seller_id: string
           slug: string
+          status_note?: string | null
+          timezone?: string
           total_reviews?: number | null
           updated_at?: string | null
+          whatsapp_phone?: string | null
         }
         Update: {
+          accepts_cash_on_delivery?: boolean
           accepts_delivery?: boolean | null
+          accepts_online_payment?: boolean
           accepts_pickup?: boolean | null
           address_text?: string | null
+          auto_assign_drivers?: boolean
           average_rating?: number | null
+          business_hours?: Json | null
           city?: string | null
           cover_url?: string | null
           created_at?: string | null
           description?: string | null
           district?: string | null
           email?: string | null
+          geocoded_at?: string | null
+          geocoded_label?: string | null
           id?: string
           is_active?: boolean | null
+          is_manually_closed?: boolean
           is_open?: boolean | null
           landmark?: string | null
           latitude?: number | null
           logo_url?: string | null
           longitude?: number | null
+          manually_closed_reason?: string | null
+          manually_closed_until?: string | null
           max_concurrent_orders?: number | null
           min_preparation_minutes?: number | null
+          mobile_money_number?: string | null
+          mobile_money_provider?: string
+          mobile_money_provider_label?: string | null
           moderation_status?:
             | Database["public"]["Enums"]["moderation_status"]
             | null
           name?: string
+          online_payment_instructions?: string | null
           phone?: string | null
+          place_id?: string | null
           seller_id?: string
           slug?: string
+          status_note?: string | null
+          timezone?: string
           total_reviews?: number | null
           updated_at?: string | null
+          whatsapp_phone?: string | null
         }
         Relationships: [
           {
@@ -1879,66 +2469,120 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string | null
+          deleted_at: string | null
+          deletion_reason: string | null
           email: string | null
           first_name: string | null
           id: string
           is_active: boolean | null
           last_login_at: string | null
           last_name: string | null
+          orders_seen_at: string | null
           phone: string | null
           phone_verified: boolean | null
           preferred_language: string | null
           role: Database["public"]["Enums"]["user_role"]
+          suspended_at: string | null
+          suspended_by: string | null
+          suspension_reason: string | null
           updated_at: string | null
         }
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
+          deleted_at?: string | null
+          deletion_reason?: string | null
           email?: string | null
           first_name?: string | null
           id: string
           is_active?: boolean | null
           last_login_at?: string | null
           last_name?: string | null
+          orders_seen_at?: string | null
           phone?: string | null
           phone_verified?: boolean | null
           preferred_language?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          suspended_at?: string | null
+          suspended_by?: string | null
+          suspension_reason?: string | null
           updated_at?: string | null
         }
         Update: {
           avatar_url?: string | null
           created_at?: string | null
+          deleted_at?: string | null
+          deletion_reason?: string | null
           email?: string | null
           first_name?: string | null
           id?: string
           is_active?: boolean | null
           last_login_at?: string | null
           last_name?: string | null
+          orders_seen_at?: string | null
           phone?: string | null
           phone_verified?: boolean | null
           preferred_language?: string | null
           role?: Database["public"]["Enums"]["user_role"]
+          suspended_at?: string | null
+          suspended_by?: string | null
+          suspension_reason?: string | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_profiles_suspended_by_fkey"
+            columns: ["suspended_by"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_user_identities: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      current_driver_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      get_store_open_info: { Args: { p_store_id: string }; Returns: Json }
+      haversine_km: {
+        Args: { lat1: number; lat2: number; lon1: number; lon2: number }
+        Returns: number
+      }
+      increment_promotion_uses: {
+        Args: { p_promo_id: string }
+        Returns: undefined
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_store_open: { Args: { p_store_id: string }; Returns: boolean }
+      is_store_owner: { Args: { p_store_id: string }; Returns: boolean }
       owns_store: { Args: { store_uuid: string }; Returns: boolean }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      validate_delivery_otp: {
+        Args: { p_order_id: string; p_otp: string }
+        Returns: Json
+      }
     }
     Enums: {
+      commission_payment_method:
+        | "orange_money"
+        | "moov_money"
+        | "wave"
+        | "bank_transfer"
+        | "cash"
+        | "other"
+      commission_payment_status: "pending" | "confirmed" | "rejected"
       commission_type: "percentage" | "fixed"
       delivery_mode:
         | "seller_delivery"
@@ -1951,7 +2595,9 @@ export type Database = {
         | "rejected"
         | "hidden"
         | "flagged"
+        | "suspended"
       notification_channel: "in_app" | "email" | "sms" | "whatsapp" | "push"
+      option_selection_type: "single" | "multiple"
       order_status:
         | "pending_confirmation"
         | "accepted"
@@ -1965,12 +2611,14 @@ export type Database = {
         | "cancelled"
         | "refund_in_progress"
         | "refunded"
+        | "awaiting_payment"
       payment_method:
         | "cash_on_delivery"
         | "orange_money"
         | "moov_money"
         | "wave"
         | "other"
+        | "online_transfer"
       payment_status:
         | "pending"
         | "processing"
@@ -1987,13 +2635,17 @@ export type Database = {
         | "unavailable"
         | "sold_out"
       promotion_funder: "platform" | "seller"
-      promotion_type: "fixed_amount" | "percentage"
+      promotion_scope: "all" | "products" | "categories" | "delivery"
+      promotion_type: "fixed_amount" | "percentage" | "free_delivery"
       refund_status:
         | "pending"
         | "approved"
         | "processing"
         | "completed"
         | "rejected"
+        | "info_requested"
+        | "info_provided"
+        | "escalated"
       seller_activity_type:
         | "particulier"
         | "patissier_independant"
@@ -2015,6 +2667,7 @@ export type Database = {
         | "rejected"
         | "suspended"
         | "disabled"
+      store_report_status: "pending" | "reviewed" | "resolved" | "dismissed"
       ticket_category:
         | "account"
         | "order"
@@ -2166,6 +2819,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      commission_payment_method: [
+        "orange_money",
+        "moov_money",
+        "wave",
+        "bank_transfer",
+        "cash",
+        "other",
+      ],
+      commission_payment_status: ["pending", "confirmed", "rejected"],
       commission_type: ["percentage", "fixed"],
       delivery_mode: [
         "seller_delivery",
@@ -2179,8 +2841,10 @@ export const Constants = {
         "rejected",
         "hidden",
         "flagged",
+        "suspended",
       ],
       notification_channel: ["in_app", "email", "sms", "whatsapp", "push"],
+      option_selection_type: ["single", "multiple"],
       order_status: [
         "pending_confirmation",
         "accepted",
@@ -2194,6 +2858,7 @@ export const Constants = {
         "cancelled",
         "refund_in_progress",
         "refunded",
+        "awaiting_payment",
       ],
       payment_method: [
         "cash_on_delivery",
@@ -2201,6 +2866,7 @@ export const Constants = {
         "moov_money",
         "wave",
         "other",
+        "online_transfer",
       ],
       payment_status: [
         "pending",
@@ -2220,13 +2886,17 @@ export const Constants = {
         "sold_out",
       ],
       promotion_funder: ["platform", "seller"],
-      promotion_type: ["fixed_amount", "percentage"],
+      promotion_scope: ["all", "products", "categories", "delivery"],
+      promotion_type: ["fixed_amount", "percentage", "free_delivery"],
       refund_status: [
         "pending",
         "approved",
         "processing",
         "completed",
         "rejected",
+        "info_requested",
+        "info_provided",
+        "escalated",
       ],
       seller_activity_type: [
         "particulier",
@@ -2251,6 +2921,7 @@ export const Constants = {
         "suspended",
         "disabled",
       ],
+      store_report_status: ["pending", "reviewed", "resolved", "dismissed"],
       ticket_category: [
         "account",
         "order",
