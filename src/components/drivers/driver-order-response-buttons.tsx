@@ -24,7 +24,6 @@ export function DriverOrderResponseButtons({ orderId }: Props) {
         alert(res.error)
         return
       }
-      router.refresh()
     })
   }
 

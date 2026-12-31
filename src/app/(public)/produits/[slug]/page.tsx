@@ -3,13 +3,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { io } from 'next/cache'
+import { cacheLife, cacheTag, io } from 'next/cache'
 import { Star } from 'lucide-react'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { ProductView } from '@/components/products/product-view'
 import { ReviewsSection, type ReviewsSortKey } from '@/components/reviews/reviews-section'
 import { JsonLd } from '@/components/seo/json-ld'
+import { RecordRecentlyViewed } from '@/components/pwa/record-recently-viewed'
 import { productJsonLd, breadcrumbJsonLd } from '@/lib/seo/jsonld'
 
 export const instant = false
@@ -17,26 +18,58 @@ export const instant = false
 const AVIS_PAGE_SIZE = 5
 const VALID_SORTS: ReviewsSortKey[] = ['recent', 'highest', 'lowest']
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>
-}): Promise<Metadata> {
-  const { slug } = await params
+async function getProductPublic(slug: string) {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag(`product:${slug}`)
+
   const supabase = createPublicClient()
-  const { data } = await supabase
+  const { data: product } = await supabase
     .from('products')
     .select(
       `
-      name, description, base_price,
+      id, slug, name, description, base_price, availability,
+      preparation_minutes, ingredients, allergens,
       product_images ( url, is_primary, display_order ),
-      stores ( name )
+      product_categories ( name, slug ),
+      stores ( id, seller_id, name, slug, logo_url, city, district, is_open, is_active )
     `
     )
     .eq('slug', slug)
     .eq('is_active', true)
     .eq('moderation_status', 'approved')
     .maybeSingle()
+
+  if (!product) return null
+
+  const [{ data: rawGroups }, { data: ratingsData }] = await Promise.all([
+    supabase
+      .from('product_option_groups')
+      .select(
+        `
+      id, name, selection_type, is_required, display_order, image_url,
+      product_options ( id, name, price_delta, is_default, is_active, display_order, image_url )
+    `
+      )
+      .eq('product_id', product.id)
+      .order('display_order'),
+    supabase
+      .from('reviews')
+      .select('rating')
+      .eq('product_id', product.id)
+      .eq('moderation_status', 'approved'),
+  ])
+
+  return { product, rawGroups: rawGroups ?? [], ratingsData: ratingsData ?? [] }
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const data = (await getProductPublic(slug))?.product
 
   if (!data) return { title: 'Produit introuvable' }
 
@@ -73,6 +106,32 @@ export async function generateMetadata({
   }
 }
 
+async function getViewerContext(sellerId: string | null | undefined) {
+  const user = await getCurrentUser()
+  if (!user) return { currentUserId: null, isOwner: false }
+  if (!sellerId) return { currentUserId: user.id, isOwner: false }
+  const authSupabase = await createClient()
+  const { data: seller } = await authSupabase
+    .from('seller_profiles')
+    .select('id')
+    .eq('user_id', user.id)
+    .maybeSingle()
+  return { currentUserId: user.id, isOwner: !!seller && seller.id === sellerId }
+}
+
+async function getEligibleOrderId(userId: string, productId: string) {
+  const authSupabase = await createClient()
+  const { data: orders } = await authSupabase
+    .from('orders')
+    .select('id, order_items!inner(product_id)')
+    .eq('client_id', userId)
+    .in('status', ['delivered', 'completed'])
+    .eq('order_items.product_id', productId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  return orders?.[0]?.id ?? null
+}
+
 export default async function ProductPage({
   params,
   searchParams,
@@ -88,66 +147,14 @@ export default async function ProductPage({
   const { slug } = await params
   const sp = await searchParams
 
+  const cached = await getProductPublic(slug)
+  if (!cached) notFound()
+  const { product, rawGroups, ratingsData } = cached
+
   const supabase = createPublicClient()
-  const { data: product } = await supabase
-    .from('products')
-    .select(
-      `
-      id, slug, name, description, base_price, availability,
-      preparation_minutes, ingredients, allergens,
-      product_images ( url, is_primary, display_order ),
-      product_categories ( name, slug ),
-      stores ( id, seller_id, name, slug, logo_url, city, district, is_open, is_active )
-    `
-    )
-    .eq('slug', slug)
-    .eq('is_active', true)
-    .eq('moderation_status', 'approved')
-    .maybeSingle()
-
-  if (!product) notFound()
-
   const store: any = product.stores
 
-  // ✅ Statut réel d'ouverture (store_hours + fermeture manuelle)
-  let isStoreOpen = Boolean(store?.is_open)
-  let nextOpenAt: string | null = null
-  let closedReason: string | null = null
-
-  if (store?.id) {
-    const { data: openInfo } = await supabase.rpc('get_store_open_info', {
-      p_store_id: store.id,
-    })
-
-    const info = openInfo as
-      | {
-          is_open: boolean
-          reason?: string
-          next_open_at?: string | null
-          closed_until?: string | null
-        }
-      | null
-
-    if (info) {
-      isStoreOpen = Boolean(info.is_open)
-      nextOpenAt = info.next_open_at ?? null
-      closedReason = info.reason ?? null
-    }
-  }
-
-  // Options
-  const { data: rawGroups } = await supabase
-    .from('product_option_groups')
-    .select(
-      `
-      id, name, selection_type, is_required, display_order, image_url,
-      product_options ( id, name, price_delta, is_default, is_active, display_order, image_url )
-    `
-    )
-    .eq('product_id', product.id)
-    .order('display_order')
-
-  const optionGroups = (rawGroups ?? []).map((g: any) => ({
+  const optionGroups = rawGroups.map((g: any) => ({
     id: g.id,
     name: g.name,
     selection_type: g.selection_type as 'single' | 'multiple',
@@ -167,30 +174,6 @@ export default async function ProductPage({
       .sort((a: any, b: any) => a.display_order - b.display_order),
   }))
 
-  let isOwner = false
-  let currentUserId: string | null = null
-  let authSupabase: Awaited<ReturnType<typeof createClient>> | null = null
-
-  try {
-    authSupabase = await createClient()
-    const user = await getCurrentUser()
-
-    if (user) {
-      currentUserId = user.id
-      if (store?.seller_id) {
-        const { data: seller } = await authSupabase
-          .from('seller_profiles')
-          .select('id')
-          .eq('user_id', user.id)
-          .maybeSingle()
-
-        if (seller && seller.id === store.seller_id) isOwner = true
-      }
-    }
-  } catch {
-    // silencieux
-  }
-
   // Avis
   const parsedPage = sp.avisPage ? parseInt(sp.avisPage, 10) : NaN
   const avisPage = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1
@@ -207,16 +190,10 @@ export default async function ProductPage({
       ? parsedRating
       : null
 
-  const { data: ratingsData } = await supabase
-    .from('reviews')
-    .select('rating')
-    .eq('product_id', product.id)
-    .eq('moderation_status', 'approved')
-
   const ratingCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
   let globalTotal = 0
   let ratingSum = 0
-  for (const r of ratingsData ?? []) {
+  for (const r of ratingsData) {
     if (r.rating >= 1 && r.rating <= 5) {
       ratingCounts[r.rating] += 1
       ratingSum += r.rating
@@ -256,21 +233,41 @@ export default async function ProductPage({
       .order('created_at', { ascending: false })
   }
 
-  const { data: reviewsPage } = await q.range(from, to)
+  // Requêtes en direct lancées en parallèle
+  const [openInfoRes, { data: reviewsPage }, viewer] = await Promise.all([
+    store?.id
+      ? supabase.rpc('get_store_open_info', { p_store_id: store.id })
+      : Promise.resolve({ data: null }),
+    q.range(from, to),
+    getViewerContext(store?.seller_id).catch(() => ({
+      currentUserId: null,
+      isOwner: false,
+    })),
+  ])
 
-  let eligibleOrderId: string | null = null
-  if (currentUserId && authSupabase && globalTotal === 0) {
-    const { data: orders } = await authSupabase
-      .from('orders')
-      .select('id, order_items!inner(product_id)')
-      .eq('client_id', currentUserId)
-      .in('status', ['delivered', 'completed'])
-      .eq('order_items.product_id', product.id)
-      .order('created_at', { ascending: false })
-      .limit(1)
-
-    eligibleOrderId = orders?.[0]?.id ?? null
+  // ✅ Statut réel d'ouverture (store_hours + fermeture manuelle)
+  let isStoreOpen = Boolean(store?.is_open)
+  let nextOpenAt: string | null = null
+  let closedReason: string | null = null
+  const info = openInfoRes.data as
+    | {
+        is_open: boolean
+        reason?: string
+        next_open_at?: string | null
+        closed_until?: string | null
+      }
+    | null
+  if (info) {
+    isStoreOpen = Boolean(info.is_open)
+    nextOpenAt = info.next_open_at ?? null
+    closedReason = info.reason ?? null
   }
+
+  const { currentUserId, isOwner } = viewer
+  const eligibleOrderId =
+    currentUserId && globalTotal === 0
+      ? await getEligibleOrderId(currentUserId, product.id)
+      : null
 
   const category: any = product.product_categories
   const images = (product.product_images ?? []).sort(
@@ -303,6 +300,13 @@ export default async function ProductPage({
     <>
       <JsonLd data={productLd} />
       <JsonLd data={breadcrumbsLd} />
+      <RecordRecentlyViewed
+        slug={slug}
+        name={product.name}
+        price={product.base_price}
+        storeName={store?.name ?? null}
+        image={primaryImage}
+      />
 
       <div className="mx-auto max-w-6xl px-4 py-10 lg:px-8">
         <nav className="mb-6 text-sm text-ink-500">

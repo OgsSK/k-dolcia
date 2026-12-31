@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -26,6 +26,7 @@ const reportSchema = z.object({
 export async function reportStoreAction(
   input: unknown
 ): Promise<StoreReportState> {
+  refresh()
   const parsed = reportSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -150,6 +151,7 @@ export async function getMyOpenStoreReportAction(
 export async function adminMarkStoreReportReviewedAction(
   reportId: string
 ): Promise<StoreReportState> {
+  refresh()
   const parsedId = z.string().uuid().safeParse(reportId)
   if (!parsedId.success) return { error: 'Signalement invalide' }
 
@@ -214,6 +216,7 @@ const resolveSchema = z.object({
 export async function adminResolveStoreReportAction(
   input: unknown
 ): Promise<StoreReportState> {
+  refresh()
   const parsed = resolveSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -355,6 +358,7 @@ export async function adminResolveStoreReportAction(
 export async function adminDeleteStoreReportAction(
   reportId: string
 ): Promise<StoreReportState> {
+  refresh()
   const parsedId = z.string().uuid().safeParse(reportId)
   if (!parsedId.success) return { error: 'Signalement invalide' }
 
@@ -415,6 +419,7 @@ const purgeSchema = z.object({
 export async function adminPurgeResolvedStoreReportsAction(
   input: unknown
 ): Promise<{ success: true; deleted: number } | { error: string }> {
+  refresh()
   const parsed = purgeSchema.safeParse(input ?? {})
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 

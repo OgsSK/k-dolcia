@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   Flag,
@@ -309,7 +308,6 @@ function ReportActions({
   reportId: string
   status: string
 }) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<'idle' | 'resolve' | 'dismiss' | 'delete'>(
@@ -326,7 +324,6 @@ function ReportActions({
         setError(res.error)
         return
       }
-      router.refresh()
       setMode('idle')
       setNote('')
       setSuspendStore(false)

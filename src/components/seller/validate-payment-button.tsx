@@ -1,7 +1,6 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -9,7 +8,6 @@ import { validateOrderPaymentAction } from '@/actions/orders-payment'
 import { useState } from 'react'
 
 export function ValidatePaymentButton({ orderId }: { orderId: string }) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -18,7 +16,6 @@ export function ValidatePaymentButton({ orderId }: { orderId: string }) {
     startTransition(async () => {
       const res = await validateOrderPaymentAction(orderId)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

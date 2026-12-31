@@ -1,14 +1,12 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Send, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
 import { resendPaymentInstructionsAction } from '@/actions/orders-payment'
 
 export function ResendInstructionsButton({ orderId }: { orderId: string }) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [feedback, setFeedback] = useState<
     { type: 'error' | 'success'; msg: string } | null
@@ -22,7 +20,6 @@ export function ResendInstructionsButton({ orderId }: { orderId: string }) {
         setFeedback({ type: 'error', msg: res.error })
       } else {
         setFeedback({ type: 'success', msg: 'Instructions renvoyées' })
-        router.refresh()
         setTimeout(() => setFeedback(null), 3000)
       }
     })

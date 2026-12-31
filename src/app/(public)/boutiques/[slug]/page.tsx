@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { io } from 'next/cache'
+import { cacheLife, cacheTag, io } from 'next/cache'
 import {
   MapPin,
   Phone,
@@ -36,20 +36,86 @@ export const instant = false
 const AVIS_PAGE_SIZE = 5
 const VALID_SORTS: ReviewsSortKey[] = ['recent', 'highest', 'lowest']
 
+async function getStorePublic(slug: string) {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag(`store:${slug}`)
+
+  const supabase = createPublicClient()
+  const { data: store } = await supabase
+    .from('stores')
+    .select(
+      `
+      id, seller_id, name, slug, description, logo_url, cover_url,
+      phone, whatsapp_phone, email, address_text, city, district, landmark,
+      is_open, is_active, accepts_delivery, accepts_pickup,
+      min_preparation_minutes, average_rating, total_reviews,
+      business_hours, status_note, moderation_status
+    `
+    )
+    .eq('slug', slug)
+    .eq('is_active', true)
+    .eq('moderation_status', 'approved')
+    .maybeSingle()
+
+  if (!store) return null
+
+  const [{ data: products }, { data: ratingsData }] = await Promise.all([
+    supabase
+      .from('products')
+      .select(
+        `
+      id, slug, name, base_price, availability, created_at,
+      product_images ( url, is_primary, display_order ),
+      stores ( name, slug )
+    `
+      )
+      .eq('store_id', store.id)
+      .eq('is_active', true)
+      .eq('moderation_status', 'approved')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('reviews')
+      .select('rating')
+      .eq('store_id', store.id)
+      .eq('moderation_status', 'approved'),
+  ])
+
+  return { store, products: products ?? [], ratingsData: ratingsData ?? [] }
+}
+
+async function getStoreViewer(storeId: string, sellerId: string | null) {
+  const user = await getCurrentUser()
+  if (!user) return { currentUserId: null, isOwner: false, hasOpenReport: false }
+  const authSupabase = await createClient()
+  const [{ data: seller }, { data: openReport }] = await Promise.all([
+    authSupabase
+      .from('seller_profiles')
+      .select('id')
+      .eq('user_id', user.id)
+      .maybeSingle(),
+    authSupabase
+      .from('store_reports')
+      .select('id')
+      .eq('store_id', storeId)
+      .eq('reporter_id', user.id)
+      .in('status', ['pending', 'reviewed'])
+      .maybeSingle(),
+  ])
+  return {
+    currentUserId: user.id,
+    isOwner: !!seller && seller.id === sellerId,
+    hasOpenReport: Boolean(openReport),
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const supabase = createPublicClient()
-  const { data } = await supabase
-    .from('stores')
-    .select('name, description')
-    .eq('slug', slug)
-    .eq('is_active', true)
-    .eq('moderation_status', 'approved')
-    .maybeSingle()
+  const data = (await getStorePublic(slug))?.store
 
   if (!data) return { title: 'Boutique introuvable' }
 
@@ -87,76 +153,10 @@ export default async function StoreDetailPage({
   const { slug } = await params
   const sp = await searchParams
 
+  const cached = await getStorePublic(slug)
+  if (!cached) notFound()
+  const { store, products, ratingsData } = cached
   const supabase = createPublicClient()
-
-  const { data: store } = await supabase
-    .from('stores')
-    .select(
-      `
-      id, seller_id, name, slug, description, logo_url, cover_url,
-      phone, whatsapp_phone, email, address_text, city, district, landmark,
-      is_open, is_active, accepts_delivery, accepts_pickup,
-      min_preparation_minutes, average_rating, total_reviews,
-      business_hours, status_note, moderation_status
-    `
-    )
-    .eq('slug', slug)
-    .eq('is_active', true)
-    .eq('moderation_status', 'approved')
-    .maybeSingle()
-
-  if (!store) notFound()
-
-  // Auth : propriétaire + id du client courant
-  let isOwner = false
-  let currentUserId: string | null = null
-  let authSupabase: Awaited<ReturnType<typeof createClient>> | null = null
-  try {
-    authSupabase = await createClient()
-    const user = await getCurrentUser()
-
-    if (user) {
-      currentUserId = user.id
-      const { data: seller } = await authSupabase
-        .from('seller_profiles')
-        .select('id')
-        .eq('user_id', user.id)
-        .maybeSingle()
-
-      if (seller && seller.id === store.seller_id) isOwner = true
-    }
-  } catch {
-    // silencieux
-  }
-
-  // Le client connecté a-t-il déjà un signalement ouvert sur cette boutique ?
-  let hasOpenReport = false
-  if (currentUserId && authSupabase) {
-    const { data: openReport } = await authSupabase
-      .from('store_reports')
-      .select('id')
-      .eq('store_id', store.id)
-      .eq('reporter_id', currentUserId)
-      .in('status', ['pending', 'reviewed'])
-      .maybeSingle()
-
-    hasOpenReport = Boolean(openReport)
-  }
-
-  // Produits de la boutique
-  const { data: products } = await supabase
-    .from('products')
-    .select(
-      `
-      id, slug, name, base_price, availability, created_at,
-      product_images ( url, is_primary, display_order ),
-      stores ( name, slug )
-    `
-    )
-    .eq('store_id', store.id)
-    .eq('is_active', true)
-    .eq('moderation_status', 'approved')
-    .order('created_at', { ascending: false })
 
   const cards: ProductCardData[] = (products ?? []).map(
     (p: RawProduct) => {
@@ -205,17 +205,10 @@ export default async function StoreDetailPage({
       ? parsedRating
       : null
 
-  // Global aggregates (unfiltered)
-  const { data: ratingsData } = await supabase
-    .from('reviews')
-    .select('rating')
-    .eq('store_id', store.id)
-    .eq('moderation_status', 'approved')
-
   const ratingCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
   let globalTotal = 0
   let ratingSum = 0
-  for (const r of ratingsData ?? []) {
+  for (const r of ratingsData) {
     if (r.rating >= 1 && r.rating <= 5) {
       ratingCounts[r.rating] += 1
       ratingSum += r.rating
@@ -257,7 +250,15 @@ export default async function StoreDetailPage({
       .order('created_at', { ascending: false })
   }
 
-  const { data: reviewList } = await q.range(from, to)
+  const [{ data: reviewList }, viewer] = await Promise.all([
+    q.range(from, to),
+    getStoreViewer(store.id, store.seller_id).catch(() => ({
+      currentUserId: null,
+      isOwner: false,
+      hasOpenReport: false,
+    })),
+  ])
+  const { currentUserId, isOwner, hasOpenReport } = viewer
 
   // ============================================================
 

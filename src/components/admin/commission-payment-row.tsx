@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
   XCircle,
@@ -58,7 +57,6 @@ interface Props {
 }
 
 export function CommissionPaymentRow({ payment }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'idle' | 'reject'>('idle')
   const [reason, setReason] = useState('')
@@ -71,7 +69,6 @@ export function CommissionPaymentRow({ payment }: Props) {
     startTransition(async () => {
       const res = await confirmCommissionPaymentAction(payment.id)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -90,7 +87,6 @@ export function CommissionPaymentRow({ payment }: Props) {
       else {
         setMode('idle')
         setReason('')
-        router.refresh()
       }
     })
   }

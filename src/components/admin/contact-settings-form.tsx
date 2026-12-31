@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Save, Loader2, Mail, MessageCircle, Phone, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,7 +14,6 @@ interface Props {
 }
 
 export function ContactSettingsForm({ initial }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [form, setForm] = useState<ContactInfo>(initial)
   const [error, setError] = useState<string | null>(null)
@@ -49,7 +47,6 @@ export function ContactSettingsForm({ initial }: Props) {
         setError(res.error)
       } else {
         setSuccess(true)
-        router.refresh()
         setTimeout(() => setSuccess(false), 2500)
       }
     })

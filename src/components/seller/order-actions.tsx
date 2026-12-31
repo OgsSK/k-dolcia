@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
   XCircle,
@@ -35,7 +34,6 @@ interface Props {
 }
 
 export function OrderActions({ orderId, status, deliveryMode }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'idle' | 'reject'>('idle')
   const [reason, setReason] = useState('')
@@ -54,7 +52,6 @@ export function OrderActions({ orderId, status, deliveryMode }: Props) {
         setFeedback({ type: 'error', msg: res.error })
       } else if (res && 'success' in res) {
         setFeedback({ type: 'success', msg: 'Mis à jour' })
-        router.refresh()
         setTimeout(() => setFeedback(null), 2500)
       }
     })

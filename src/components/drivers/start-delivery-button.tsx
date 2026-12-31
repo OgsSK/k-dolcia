@@ -1,13 +1,11 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Truck, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { startDeliveryByDriverAction } from '@/actions/driver-orders'
 
 export function StartDeliveryButton({ orderId }: { orderId: string }) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   function handleClick() {
@@ -17,7 +15,6 @@ export function StartDeliveryButton({ orderId }: { orderId: string }) {
         alert(res.error)
         return
       }
-      router.refresh()
     })
   }
 

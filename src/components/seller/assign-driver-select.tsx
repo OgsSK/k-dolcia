@@ -3,7 +3,6 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Truck, Loader2 } from 'lucide-react'
 import { assignDriverToOrderAction } from '@/actions/driver-assign'
 
@@ -24,7 +23,6 @@ export function AssignDriverSelect({
   currentDriverId,
   drivers,
 }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   function onChange(e: React.ChangeEvent<HTMLSelectElement>) {
@@ -38,7 +36,6 @@ export function AssignDriverSelect({
         alert(res.error)
         return
       }
-      router.refresh()
     })
   }
 

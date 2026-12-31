@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notifyAndEmail } from '@/lib/email/notify'
@@ -17,6 +17,7 @@ const CANCELLABLE_STATUSES = ['pending_confirmation', 'awaiting_payment']
 export async function cancelOrderAction(
   orderId: string
 ): Promise<ClientOrderActionState> {
+  refresh()
   const supabase = await createClient()
   const {
     data: { user },

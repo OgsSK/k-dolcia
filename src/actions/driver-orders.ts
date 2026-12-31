@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { getCurrentDriver } from '@/lib/drivers/current'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -17,6 +17,7 @@ export type DriverOrderActionState =
 export async function acceptDriverOrderAction(input: {
   orderId: string
 }): Promise<DriverOrderActionState> {
+  refresh()
   const ctx = await getCurrentDriver()
   if (!ctx) return { error: 'Non authentifié' }
 
@@ -57,6 +58,7 @@ export async function refuseDriverOrderAction(input: {
   orderId: string
   reason?: string
 }): Promise<DriverOrderActionState> {
+  refresh()
   const ctx = await getCurrentDriver()
   if (!ctx) return { error: 'Non authentifié' }
 
@@ -155,5 +157,6 @@ export async function startDeliveryAction(
 export async function startDeliveryByDriverAction(
   input: string | { orderId: string }
 ): Promise<DriverOrderActionState> {
+  refresh()
   return startDeliveryAction(input)
 }

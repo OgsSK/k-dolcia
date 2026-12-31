@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -106,6 +106,7 @@ const requestSchema = z.object({
 export async function requestRefundAction(
   input: unknown
 ): Promise<RefundState> {
+  refresh()
   const parsed = requestSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -255,6 +256,7 @@ const messageSchema = z.object({
 export async function sendRefundMessageAction(
   input: unknown
 ): Promise<RefundState> {
+  refresh()
   const parsed = messageSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -309,6 +311,7 @@ const requestInfoSchema = z.object({
 export async function requestRefundInfoAction(
   input: unknown
 ): Promise<RefundState> {
+  refresh()
   const parsed = requestInfoSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -400,6 +403,7 @@ const decisionSchema = z
 export async function decideRefundAction(
   input: unknown
 ): Promise<RefundState> {
+  refresh()
   const parsed = decisionSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -544,6 +548,7 @@ const completeSchema = z.object({
 export async function markRefundCompletedAction(
   input: unknown
 ): Promise<RefundState> {
+  refresh()
   const parsed = completeSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -636,6 +641,7 @@ const escalateSchema = z.object({
 export async function escalateRefundAction(
   input: unknown
 ): Promise<RefundState> {
+  refresh()
   const parsed = escalateSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -714,6 +720,7 @@ const adminResolveSchema = z.object({
 export async function adminResolveRefundAction(
   input: unknown
 ): Promise<RefundState> {
+  refresh()
   const parsed = adminResolveSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }

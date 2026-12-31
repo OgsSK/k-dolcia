@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { UserPlus, Loader2, Copy, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -9,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { inviteDriverAction } from '@/actions/drivers'
 
 export function DriverInviteForm() {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
@@ -38,7 +36,6 @@ export function DriverInviteForm() {
         setFullName('')
         setPhone('')
         if (res.invitation_url) setInviteUrl(res.invitation_url)
-        router.refresh()
       }
     })
   }

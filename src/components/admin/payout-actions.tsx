@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Check, Trash2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -13,7 +12,6 @@ interface PayoutActionsProps {
 }
 
 export function PayoutActions({ payoutId, status }: PayoutActionsProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -22,7 +20,6 @@ export function PayoutActions({ payoutId, status }: PayoutActionsProps) {
     startTransition(async () => {
       const res = await markPayoutPaidAction(payoutId)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -31,7 +28,6 @@ export function PayoutActions({ payoutId, status }: PayoutActionsProps) {
     startTransition(async () => {
       const res = await deletePayoutAction(payoutId)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

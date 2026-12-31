@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -37,6 +37,7 @@ const addressSchema = z
 export async function createAddressAction(
   input: unknown
 ): Promise<AddressState> {
+  refresh()
   const parsed = addressSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -74,6 +75,7 @@ export async function updateAddressAction(
   id: string,
   input: unknown
 ): Promise<AddressState> {
+  refresh()
   const parsed = addressSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -109,6 +111,7 @@ export async function updateAddressAction(
 export async function deleteAddressAction(
   id: string
 ): Promise<AddressState> {
+  refresh()
   const supabase = await createClient()
   const {
     data: { user },
@@ -131,6 +134,7 @@ export async function deleteAddressAction(
 export async function setDefaultAddressAction(
   id: string
 ): Promise<AddressState> {
+  refresh()
   const supabase = await createClient()
   const {
     data: { user },
@@ -163,6 +167,7 @@ export async function toggleLocationEnabledAction(
   id: string,
   enabled: boolean
 ): Promise<AddressState> {
+  refresh()
   const supabase = await createClient()
   const {
     data: { user },

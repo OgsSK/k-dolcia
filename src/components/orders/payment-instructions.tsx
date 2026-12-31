@@ -3,7 +3,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Smartphone, Copy, Check, Loader2, Info, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -44,7 +43,6 @@ export function PaymentInstructions({
   provider,
   providerLabel,
 }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [reference, setReference] = useState(existingReference ?? '')
   const [senderPhone, setSenderPhone] = useState(
@@ -103,7 +101,6 @@ export function PaymentInstructions({
       if (res && 'error' in res) setError(res.error)
       else {
         setSuccess(true)
-        router.refresh()
       }
     })
   }

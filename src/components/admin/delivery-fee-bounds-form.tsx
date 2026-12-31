@@ -3,7 +3,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Save, Loader2, Truck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,7 +16,6 @@ interface Props {
 }
 
 export function DeliveryFeeBoundsForm({ min: initialMin, max: initialMax }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [min, setMin] = useState(String(initialMin))
   const [max, setMax] = useState(String(initialMax))
@@ -60,7 +58,6 @@ export function DeliveryFeeBoundsForm({ min: initialMin, max: initialMax }: Prop
           type: 'success',
           msg: 'Bornes mises à jour. Les vendeurs les voient dès leur prochaine visite.',
         })
-        router.refresh()
         setTimeout(() => setState(null), 4000)
       }
     })

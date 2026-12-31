@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Loader2,
   Send,
@@ -25,7 +24,6 @@ export function ReviewReplyForm({
   initialReply,
   initialRepliedAt,
 }: Props) {
-  const router = useRouter()
   const [reply, setReply] = useState(initialReply ?? '')
   const [editing, setEditing] = useState(!initialReply)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -46,7 +44,6 @@ export function ReviewReplyForm({
         return
       }
       setEditing(false)
-      router.refresh()
     })
   }
 
@@ -61,7 +58,6 @@ export function ReviewReplyForm({
       setReply('')
       setEditing(true)
       setConfirmDelete(false)
-      router.refresh()
     })
   }
 

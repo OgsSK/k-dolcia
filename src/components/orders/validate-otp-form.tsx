@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition, useRef, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
 import { Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -14,7 +13,6 @@ interface Props {
 }
 
 export function ValidateOtpForm({ orderId, isPickup }: Props) {
-  const router = useRouter()
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''))
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -63,7 +61,6 @@ export function ValidateOtpForm({ orderId, isPickup }: Props) {
       if (res && 'error' in res) setError(res.error)
       else {
         setSuccess(true)
-        router.refresh()
       }
     })
   }

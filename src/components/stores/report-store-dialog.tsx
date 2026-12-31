@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Flag,
   Loader2,
@@ -36,7 +35,6 @@ export function ReportStoreDialog({
   disabled = false,
   compact = false,
 }: Props) {
-  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [category, setCategory] = useState<StoreReportCategory | ''>('')
   const [reason, setReason] = useState('')
@@ -95,7 +93,6 @@ export function ReportStoreDialog({
       } else {
         setSuccess(true)
       }
-      router.refresh()
     })
   }
 

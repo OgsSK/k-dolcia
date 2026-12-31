@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { XCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -9,7 +8,6 @@ import { Alert } from '@/components/ui/alert'
 import { adminCancelOrderAction } from '@/actions/admin-orders'
 
 export function AdminOrderActions({ orderId }: { orderId: string }) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'idle' | 'cancel'>('idle')
   const [reason, setReason] = useState('')
@@ -28,7 +26,6 @@ export function AdminOrderActions({ orderId }: { orderId: string }) {
       else {
         setSuccess('Commande annulée')
         setMode('idle')
-        router.refresh()
       }
     })
   }

@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 
 export type AdminSettingsState =
@@ -49,6 +49,7 @@ export async function updateSettingAction(
   key: string,
   value: unknown
 ): Promise<AdminSettingsState> {
+  refresh()
   if (!key) return { error: 'Clé requise' }
 
   const ctx = await requireAdmin()

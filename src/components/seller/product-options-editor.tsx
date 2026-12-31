@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Plus,
   Trash2,
@@ -69,7 +68,6 @@ interface Props {
 }
 
 export function ProductOptionsEditor({ productId, groups }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>({ type: 'idle' })
@@ -82,7 +80,6 @@ export function ProductOptionsEditor({ productId, groups }: Props) {
         setError(res.error)
       } else {
         setForm({ type: 'idle' })
-        router.refresh()
       }
     })
   }

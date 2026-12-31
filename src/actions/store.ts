@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -53,6 +53,7 @@ const infoSchema = z.object({
 })
 
 export async function updateStoreInfoAction(input: unknown): Promise<StoreActionState> {
+  refresh()
   const parsed = infoSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -82,6 +83,7 @@ const imageSchema = z.object({
 })
 
 export async function updateStoreImageAction(input: unknown): Promise<StoreActionState> {
+  refresh()
   const parsed = imageSchema.safeParse(input)
   if (!parsed.success) return { error: 'Données invalides' }
 
@@ -104,6 +106,7 @@ export async function updateStoreImageAction(input: unknown): Promise<StoreActio
 // ===== Statut ouvert / fermé =====
 
 export async function toggleStoreOpenAction(open: boolean): Promise<StoreActionState> {
+  refresh()
   const ctx = await getSellerStore()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx
@@ -129,6 +132,7 @@ const deliveryOptionsSchema = z.object({
 export async function updateStoreDeliveryOptionsAction(
   input: unknown
 ): Promise<StoreActionState> {
+  refresh()
   const parsed = deliveryOptionsSchema.safeParse(input)
   if (!parsed.success) return { error: 'Données invalides' }
 
@@ -211,6 +215,7 @@ const closureSchema = z.object({
 })
 
 export async function createClosureAction(input: unknown): Promise<StoreActionState> {
+  refresh()
   const parsed = closureSchema.safeParse(input)
   if (!parsed.success) return { error: 'Données invalides' }
 
@@ -241,6 +246,7 @@ export async function createClosureAction(input: unknown): Promise<StoreActionSt
 }
 
 export async function deleteClosureAction(id: string): Promise<StoreActionState> {
+  refresh()
   const ctx = await getSellerStore()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx
@@ -270,6 +276,7 @@ const zoneSchema = z.object({
 export async function createDeliveryZoneAction(
   input: unknown
 ): Promise<StoreActionState> {
+  refresh()
   const parsed = zoneSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -297,6 +304,7 @@ export async function updateDeliveryZoneAction(
   id: string,
   input: unknown
 ): Promise<StoreActionState> {
+  refresh()
   const parsed = zoneSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -326,6 +334,7 @@ export async function toggleDeliveryZoneAction(
   id: string,
   is_active: boolean
 ): Promise<StoreActionState> {
+  refresh()
   const ctx = await getSellerStore()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx
@@ -343,6 +352,7 @@ export async function toggleDeliveryZoneAction(
 }
 
 export async function deleteDeliveryZoneAction(id: string): Promise<StoreActionState> {
+  refresh()
   const ctx = await getSellerStore()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx

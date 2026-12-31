@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Plus,
   Trash2,
@@ -62,7 +61,6 @@ function typeIcon(type: string) {
 }
 
 export function AdminPromotionsList({ promotions, stores }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'list' | 'add'>('list')
   const [selectedStoreId, setSelectedStoreId] = useState<string>('')
@@ -73,7 +71,6 @@ export function AdminPromotionsList({ promotions, stores }: Props) {
     startTransition(async () => {
       const res = await adminTogglePromotionAction(id, active)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -83,7 +80,6 @@ export function AdminPromotionsList({ promotions, stores }: Props) {
     startTransition(async () => {
       const res = await adminDeletePromotionAction(id)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

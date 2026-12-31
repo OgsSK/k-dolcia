@@ -95,7 +95,6 @@ export function ProductForm({ categories, initialData }: ProductFormProps) {
         } else {
           router.push('/vendeur/produits')
         }
-        router.refresh()
       }
     })
   }

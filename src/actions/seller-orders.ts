@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ensureDeliveryOtpForOrder } from '@/actions/delivery-otp'
@@ -120,6 +120,7 @@ async function notifyClient(
 export async function acceptOrderAction(
   orderId: string
 ): Promise<OrderActionState> {
+  refresh()
   const ctx = await getSellerOrder(orderId)
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, user, order } = ctx

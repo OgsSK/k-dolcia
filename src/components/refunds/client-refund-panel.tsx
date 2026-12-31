@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   RotateCcw,
   AlertCircle,
@@ -52,7 +51,6 @@ export function ClientRefundPanel({
   orderId,
   messages,
 }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'idle' | 'escalate'>('idle')
   const [escalationReason, setEscalationReason] = useState('')
@@ -76,7 +74,6 @@ export function ClientRefundPanel({
       else {
         setMode('idle')
         setEscalationReason('')
-        router.refresh()
       }
     })
   }

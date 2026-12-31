@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notifyAndEmail } from '@/lib/email/notify'
@@ -68,6 +68,7 @@ async function assertStoreOwner(orderId: string) {
 export async function acceptOrderAction(
   orderId: string
 ): Promise<OrderActionState> {
+  refresh()
   const ctx = await assertStoreOwner(orderId)
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, order, store } = ctx
@@ -156,6 +157,7 @@ export async function rejectOrderAction(
   orderId: string,
   reason: string
 ): Promise<OrderActionState> {
+  refresh()
   if (!reason.trim()) return { error: 'Motif requis' }
 
   const ctx = await assertStoreOwner(orderId)
@@ -208,6 +210,7 @@ export async function rejectOrderAction(
 export async function advanceOrderAction(
   orderId: string
 ): Promise<OrderActionState> {
+  refresh()
   const ctx = await assertStoreOwner(orderId)
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, order } = ctx

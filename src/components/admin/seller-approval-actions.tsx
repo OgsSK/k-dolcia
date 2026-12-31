@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -15,7 +14,6 @@ interface SellerApprovalActionsProps {
 export function SellerApprovalActions({
   sellerId,
 }: SellerApprovalActionsProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'idle' | 'reject'>('idle')
   const [reason, setReason] = useState('')
@@ -32,7 +30,6 @@ export function SellerApprovalActions({
         setFeedback({ type: 'error', msg: res.error })
       } else if (res?.success) {
         setFeedback({ type: 'success', msg: res.success })
-        router.refresh()
       }
     })
   }
@@ -51,7 +48,6 @@ export function SellerApprovalActions({
         setFeedback({ type: 'success', msg: res.success })
         setMode('idle')
         setReason('')
-        router.refresh()
       }
     })
   }

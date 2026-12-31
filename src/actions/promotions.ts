@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -112,6 +112,7 @@ const promoCreateSchema = promoBaseSchema
 export async function createPromotionAction(
   input: unknown
 ): Promise<PromotionState> {
+  refresh()
   const parsed = promoCreateSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -163,6 +164,7 @@ export async function updatePromotionAction(
   promotionId: string,
   input: unknown
 ): Promise<PromotionState> {
+  refresh()
   const parsed = promoCreateSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -209,6 +211,7 @@ export async function togglePromotionAction(
   promotionId: string,
   active: boolean
 ): Promise<PromotionState> {
+  refresh()
   const ctx = await requireSeller()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, seller } = ctx
@@ -230,6 +233,7 @@ export async function togglePromotionAction(
 export async function deletePromotionAction(
   promotionId: string
 ): Promise<PromotionState> {
+  refresh()
   const ctx = await requireSeller()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, seller } = ctx
@@ -255,6 +259,7 @@ export async function adminCreatePromotionAction(
   storeId: string | null,
   input: unknown
 ): Promise<PromotionState> {
+  refresh()
   const parsed = adminPromoCreateSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -317,6 +322,7 @@ export async function adminTogglePromotionAction(
   promotionId: string,
   active: boolean
 ): Promise<PromotionState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { admin } = ctx
@@ -337,6 +343,7 @@ export async function adminTogglePromotionAction(
 export async function adminDeletePromotionAction(
   promotionId: string
 ): Promise<PromotionState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { admin } = ctx

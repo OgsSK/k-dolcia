@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Plus, Trash2, Loader2, MapPin, Edit3, Save, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,7 +31,6 @@ interface DeliveryZonesManagerProps {
 }
 
 export function DeliveryZonesManager({ zones }: DeliveryZonesManagerProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -56,7 +54,6 @@ export function DeliveryZonesManager({ zones }: DeliveryZonesManagerProps) {
       if (res && 'error' in res) setError(res.error)
       else {
         setShowForm(false)
-        router.refresh()
       }
     })
   }
@@ -79,7 +76,6 @@ export function DeliveryZonesManager({ zones }: DeliveryZonesManagerProps) {
       if (res && 'error' in res) setError(res.error)
       else {
         setEditingId(null)
-        router.refresh()
       }
     })
   }
@@ -89,7 +85,6 @@ export function DeliveryZonesManager({ zones }: DeliveryZonesManagerProps) {
     startTransition(async () => {
       const res = await deleteDeliveryZoneAction(id)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -98,7 +93,6 @@ export function DeliveryZonesManager({ zones }: DeliveryZonesManagerProps) {
     startTransition(async () => {
       const res = await toggleDeliveryZoneAction(id, active)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

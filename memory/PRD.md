@@ -12,7 +12,12 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - Service worker: cache-first for /_next/static, navigation preload, no interception of RSC/data
 - Removed backdrop-blur (scroll jank), unused Fraunces axes, useless Google Fonts preconnect
 
+## Dec 2026 — Iteration 2
+- 93 server actions now call refresh() (next/cache); removed redundant client router.refresh() in ~65 components (seller/admin/driver/client)
+- Product & store pages: public data in 'use cache' (cacheLife minutes, cacheTag product:/store:), live queries (open status, reviews page, viewer) in parallel
+- Admin layout: auth gate in Suspense, sidebar/topbar counters stream in background (getAdminCounts cached per request)
+- Offline: recently viewed products (localStorage, /offline list), SW caches last 20 product/store pages + 80 optimized images
+
 ## Backlog
-- P1: remove router.refresh() in other components where actions already revalidate the current page
-- P1: admin layout counts in Suspense
-- P2: 'use cache' for product/store public pages
+- P2: admin-refund-actions & delete-account still use router.refresh()
+- P2: clear offline page cache on sign-out

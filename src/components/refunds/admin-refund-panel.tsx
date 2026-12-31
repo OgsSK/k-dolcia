@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   ShieldCheck,
   CheckCircle2,
@@ -62,7 +61,6 @@ export function AdminRefundPanel({
   clientName,
   messages,
 }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<Mode>('idle')
   const [amount, setAmount] = useState(String(refund.requested_amount))
@@ -98,7 +96,6 @@ export function AdminRefundPanel({
       if (res && 'error' in res) setError(res.error)
       else {
         reset()
-        router.refresh()
       }
     })
   }
@@ -118,7 +115,6 @@ export function AdminRefundPanel({
       if (res && 'error' in res) setError(res.error)
       else {
         reset()
-        router.refresh()
       }
     })
   }

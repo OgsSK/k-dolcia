@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -79,6 +79,7 @@ export async function updateStoreSettingsAction(
   storeId: string,
   input: unknown
 ): Promise<StoreSettingsState> {
+  refresh()
   const parsed = settingsSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }

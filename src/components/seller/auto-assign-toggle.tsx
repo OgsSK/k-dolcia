@@ -1,7 +1,6 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Zap } from 'lucide-react'
 import { toggleAutoAssignDriversAction } from '@/actions/driver-assign'
 
@@ -10,7 +9,6 @@ interface Props {
 }
 
 export function AutoAssignToggle({ enabled }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   function toggle() {
@@ -22,7 +20,6 @@ export function AutoAssignToggle({ enabled }: Props) {
         alert(res.error)
         return
       }
-      router.refresh()
     })
   }
 

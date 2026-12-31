@@ -1,7 +1,6 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Loader2,
   Power,
@@ -29,7 +28,6 @@ interface Props {
 }
 
 export function DriverRowActions({ driver }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   function run(
@@ -43,7 +41,6 @@ export function DriverRowActions({ driver }: Props) {
         alert(res.error)
         return
       }
-      router.refresh()
     })
   }
 
@@ -57,7 +54,6 @@ export function DriverRowActions({ driver }: Props) {
         alert(res.error)
         return
       }
-      router.refresh()
     })
   }
 

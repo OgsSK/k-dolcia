@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -12,7 +11,6 @@ interface StoreStatusToggleProps {
 }
 
 export function StoreStatusToggle({ isOpen }: StoreStatusToggleProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -21,7 +19,6 @@ export function StoreStatusToggle({ isOpen }: StoreStatusToggleProps) {
     startTransition(async () => {
       const res = await toggleStoreOpenAction(open)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -86,6 +86,7 @@ const inviteSchema = z.object({
 export async function inviteDriverAction(
   input: unknown
 ): Promise<DriverActionState> {
+  refresh()
   const parsed = inviteSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -185,6 +186,7 @@ const driverIdSchema = z.object({ driverId: z.string().uuid() })
 export async function resendDriverInvitationAction(
   input: unknown
 ): Promise<DriverActionState> {
+  refresh()
   const parsed = driverIdSchema.safeParse(input)
   if (!parsed.success) return { error: 'Requête invalide' }
 
@@ -236,6 +238,7 @@ export async function resendDriverInvitationAction(
 export async function suspendDriverAction(
   input: unknown
 ): Promise<DriverActionState> {
+  refresh()
   const parsed = driverIdSchema.safeParse(input)
   if (!parsed.success) return { error: 'Requête invalide' }
 
@@ -262,6 +265,7 @@ export async function suspendDriverAction(
 export async function reactivateDriverAction(
   input: unknown
 ): Promise<DriverActionState> {
+  refresh()
   const parsed = driverIdSchema.safeParse(input)
   if (!parsed.success) return { error: 'Requête invalide' }
 
@@ -291,6 +295,7 @@ export async function reactivateDriverAction(
 export async function deleteDriverAction(
   input: unknown
 ): Promise<DriverActionState> {
+  refresh()
   const parsed = driverIdSchema.safeParse(input)
   if (!parsed.success) return { error: 'Requête invalide' }
 
@@ -355,6 +360,7 @@ const acceptSchema = z.object({
 export async function acceptDriverInvitationAction(
   input: unknown
 ): Promise<DriverActionState> {
+  refresh()
   const parsed = acceptSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -431,6 +437,7 @@ export async function acceptDriverInvitationAction(
 export async function updateDriverProfileAction(
   input: unknown
 ): Promise<DriverActionState> {
+  refresh()
   const schema = z.object({
     full_name: z.string().trim().max(120).optional().nullable(),
     phone: z.string().trim().max(30).optional().nullable(),
@@ -467,6 +474,7 @@ export async function updateDriverProfileAction(
 export async function changeDriverPasswordAction(
   input: unknown
 ): Promise<DriverActionState> {
+  refresh()
   const schema = z.object({
     password: z.string().min(8, '8 caractères minimum'),
   })

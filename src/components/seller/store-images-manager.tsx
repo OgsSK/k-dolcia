@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { StoreImageUploader } from './store-image-uploader'
 import { updateStoreImageAction } from '@/actions/store'
 
@@ -17,12 +16,10 @@ export function StoreImagesManager({
   logoUrl,
   coverUrl,
 }: StoreImagesManagerProps) {
-  const router = useRouter()
 
   async function saveImage(type: 'logo' | 'cover', url: string | null) {
     const res = await updateStoreImageAction({ type, url })
     if (res && 'success' in res) {
-      router.refresh()
     }
   }
 

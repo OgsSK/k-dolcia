@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import type { FavoriteState } from './favorites-types'
 
@@ -109,6 +109,7 @@ export async function toggleFavoriteStoreAction(
 export async function removeFavoriteByIdAction(
   favoriteId: string
 ): Promise<FavoriteState> {
+  refresh()
   const supabase = await createClient()
   const {
     data: { user },

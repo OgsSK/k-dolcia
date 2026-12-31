@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -119,6 +119,7 @@ async function buildAuthorName(
 export async function createReviewAction(
   input: unknown
 ): Promise<ReviewState> {
+  refresh()
   const parsed = createReviewSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -263,6 +264,7 @@ export async function createReviewAction(
 export async function updateReviewAction(
   input: unknown
 ): Promise<ReviewState> {
+  refresh()
   const parsed = updateReviewSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -419,6 +421,7 @@ export async function replyReviewAction(
   reviewId: string,
   reply: string
 ): Promise<ReviewState> {
+  refresh()
   if (!reply.trim()) return { error: 'Réponse vide' }
   if (reply.length > 1000) return { error: 'Réponse trop longue' }
 
@@ -460,6 +463,7 @@ export async function replyReviewAction(
 export async function deleteReplyAction(
   reviewId: string
 ): Promise<ReviewState> {
+  refresh()
   const parsedId = z.string().uuid().safeParse(reviewId)
   if (!parsedId.success) return { error: 'Avis invalide' }
 
@@ -537,6 +541,7 @@ export async function adminModerateReviewAction(
   reviewId: string,
   action: 'approve' | 'hide' | 'delete'
 ): Promise<ReviewState> {
+  refresh()
   const supabase = await createClient()
   const {
     data: { user },

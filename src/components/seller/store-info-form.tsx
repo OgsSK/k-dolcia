@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Save, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,7 +18,6 @@ export function StoreInfoForm({
   initialName,
   initialDescription,
 }: StoreInfoFormProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -39,7 +37,6 @@ export function StoreInfoForm({
         setError(res.error)
       } else {
         setSuccess(true)
-        router.refresh()
         setTimeout(() => setSuccess(false), 2500)
       }
     })

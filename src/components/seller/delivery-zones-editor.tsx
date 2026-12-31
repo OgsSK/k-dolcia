@@ -3,7 +3,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Plus, Trash2, MapPin, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,7 +40,6 @@ const EMPTY: DraftZone = {
 }
 
 export function DeliveryZonesEditor({ storeId, zones, bounds }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -73,7 +71,6 @@ export function DeliveryZonesEditor({ storeId, zones, bounds }: Props) {
       } else {
         setDraft(EMPTY)
         setAdding(false)
-        router.refresh()
       }
     })
   }
@@ -97,7 +94,6 @@ export function DeliveryZonesEditor({ storeId, zones, bounds }: Props) {
         setError(res.error)
       } else {
         setEditingId(null)
-        router.refresh()
       }
     })
   }
@@ -107,7 +103,6 @@ export function DeliveryZonesEditor({ storeId, zones, bounds }: Props) {
     startTransition(async () => {
       const res = await deleteDeliveryZoneAction(storeId, zoneId)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

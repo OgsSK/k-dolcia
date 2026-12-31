@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Loader2, Save, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -17,7 +16,6 @@ export function DriverProfileForm({
   initialFullName: string | null
   initialPhone: string | null
 }) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [fullName, setFullName] = useState(initialFullName ?? '')
   const [phone, setPhone] = useState(initialPhone ?? '')
@@ -37,7 +35,6 @@ export function DriverProfileForm({
         setError(res.error)
       } else {
         setSuccess(true)
-        router.refresh()
       }
     })
   }

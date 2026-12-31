@@ -1,7 +1,6 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Check, EyeOff, Trash2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { adminModerateReviewAction } from '@/actions/reviews'
@@ -12,13 +11,11 @@ interface Props {
 }
 
 export function AdminReviewActions({ reviewId, status }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   function run(action: 'approve' | 'hide' | 'delete') {
     startTransition(async () => {
       await adminModerateReviewAction(reviewId, action)
-      router.refresh()
     })
   }
 

@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -70,6 +70,7 @@ const regenerateSchema = z.object({ orderId: z.string().uuid() })
 export async function regenerateDeliveryOtpAction(
   input: unknown
 ): Promise<OtpActionState> {
+  refresh()
   const parsed = regenerateSchema.safeParse(input)
   if (!parsed.success) return { error: 'Requête invalide' }
 
@@ -128,6 +129,7 @@ const validateSchema = z.object({
 export async function validateDeliveryOtpAction(
   input: unknown
 ): Promise<OtpActionState> {
+  refresh()
   const parsed = validateSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }

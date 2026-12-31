@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import {
   suspendClientAction,
@@ -21,7 +20,6 @@ export function ClientSuspensionActions({
   const [showModal, setShowModal] = useState(false)
   const [reasonInput, setReasonInput] = useState('')
   const [error, setError] = useState('')
-  const router = useRouter()
 
   const handleSuspend = () => {
     if (reasonInput.trim().length < 3) {
@@ -37,7 +35,6 @@ export function ClientSuspensionActions({
       }
       setShowModal(false)
       setReasonInput('')
-      router.refresh()
     })
   }
 
@@ -48,7 +45,6 @@ export function ClientSuspensionActions({
         setError(res.error)
         return
       }
-      router.refresh()
     })
   }
 

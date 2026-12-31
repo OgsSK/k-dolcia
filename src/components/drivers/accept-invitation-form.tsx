@@ -39,7 +39,6 @@ export function AcceptInvitationForm({ token, email }: Props) {
         return
       }
       router.push('/livreur')
-      router.refresh()
     })
   }
 

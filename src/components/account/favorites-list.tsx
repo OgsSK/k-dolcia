@@ -1,7 +1,6 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Trash2, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { removeFavoriteByIdAction } from '@/actions/favorites'
@@ -20,13 +19,11 @@ interface FavoritesListProps {
 }
 
 export function FavoritesList({ items, emptyText }: FavoritesListProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   function handleRemove(favoriteId: string) {
     startTransition(async () => {
       await removeFavoriteByIdAction(favoriteId)
-      router.refresh()
     })
   }
 

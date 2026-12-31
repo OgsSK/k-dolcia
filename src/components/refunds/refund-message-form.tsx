@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Send, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -18,7 +17,6 @@ export function RefundMessageForm({
   refundId,
   placeholder = 'Votre message...',
 }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [message, setMessage] = useState('')
   const [attachments, setAttachments] = useState<string[]>([])
@@ -40,7 +38,6 @@ export function RefundMessageForm({
       } else {
         setMessage('')
         setAttachments([])
-        router.refresh()
       }
     })
   }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Plus, Trash2, Loader2, CalendarOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,7 +20,6 @@ interface ClosuresManagerProps {
 }
 
 export function ClosuresManager({ closures }: ClosuresManagerProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +40,6 @@ export function ClosuresManager({ closures }: ClosuresManagerProps) {
         setError(res.error)
       } else {
         setShowForm(false)
-        router.refresh()
       }
     })
   }
@@ -53,7 +50,6 @@ export function ClosuresManager({ closures }: ClosuresManagerProps) {
     startTransition(async () => {
       const res = await deleteClosureAction(id)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
       setDeletingId(null)
     })
   }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Save, Trash2, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -28,7 +27,6 @@ interface Props {
 }
 
 export function AdminCategoriesList({ categories }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -38,7 +36,6 @@ export function AdminCategoriesList({ categories }: Props) {
     startTransition(async () => {
       const res = await toggleCategoryAction(id, active)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -47,7 +44,6 @@ export function AdminCategoriesList({ categories }: Props) {
     startTransition(async () => {
       const res = await deleteCategoryAction(id)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -66,7 +62,6 @@ export function AdminCategoriesList({ categories }: Props) {
       if (res && 'error' in res) setError(res.error)
       else {
         setEditingId(null)
-        router.refresh()
       }
     })
   }

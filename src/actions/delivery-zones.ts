@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -64,6 +64,7 @@ export async function createDeliveryZoneAction(
   storeId: string,
   input: unknown
 ): Promise<ZoneState> {
+  refresh()
   const parsed = zoneSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -102,6 +103,7 @@ export async function updateDeliveryZoneAction(
   zoneId: string,
   input: unknown
 ): Promise<ZoneState> {
+  refresh()
   const parsed = zoneSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -143,6 +145,7 @@ export async function deleteDeliveryZoneAction(
   storeId: string,
   zoneId: string
 ): Promise<ZoneState> {
+  refresh()
   const ctx = await requireStoreOwner(storeId)
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx

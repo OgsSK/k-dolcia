@@ -3,7 +3,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
   XCircle,
@@ -49,7 +48,6 @@ export function PaymentVerificationPanel({
   provider,
   providerLabel,
 }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'idle' | 'not_received'>('idle')
   const [reason, setReason] = useState('')
@@ -66,7 +64,6 @@ export function PaymentVerificationPanel({
       if (res && 'error' in res) {
         setFeedback({ type: 'error', msg: res.error })
       } else {
-        router.refresh()
       }
     })
   }
@@ -82,7 +79,6 @@ export function PaymentVerificationPanel({
       if (res && 'error' in res) {
         setFeedback({ type: 'error', msg: res.error })
       } else {
-        router.refresh()
       }
     })
   }

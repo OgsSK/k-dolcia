@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -32,6 +32,7 @@ export async function submitPaymentReferenceAction(
   orderId: string,
   input: unknown
 ): Promise<PaymentValidationState> {
+  refresh()
   const parsed = submitReferenceSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
@@ -123,6 +124,7 @@ export async function submitPaymentReferenceAction(
 export async function validateOrderPaymentAction(
   orderId: string
 ): Promise<PaymentValidationState> {
+  refresh()
   const supabase = await createClient()
   const {
     data: { user },
@@ -221,6 +223,7 @@ export async function markPaymentNotReceivedAction(
   orderId: string,
   reason: string
 ): Promise<PaymentValidationState> {
+  refresh()
   if (!reason.trim()) return { error: 'Motif requis' }
 
   const supabase = await createClient()
@@ -312,6 +315,7 @@ export async function markPaymentNotReceivedAction(
 export async function resendPaymentInstructionsAction(
   orderId: string
 ): Promise<PaymentValidationState> {
+  refresh()
   const supabase = await createClient()
   const {
     data: { user },

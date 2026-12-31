@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Plus, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,7 +29,6 @@ const METHODS = [
 ]
 
 export function PayoutForm({ sellers }: PayoutFormProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -61,7 +59,6 @@ export function PayoutForm({ sellers }: PayoutFormProps) {
         setSuccess(true)
         setSelectedSeller('')
         form.reset()
-        router.refresh()
         setTimeout(() => setSuccess(false), 2500)
       }
     })

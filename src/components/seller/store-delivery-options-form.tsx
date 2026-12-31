@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Store, Truck, Loader2, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -16,7 +15,6 @@ export function StoreDeliveryOptionsForm({
   initialDelivery,
   initialPickup,
 }: StoreDeliveryOptionsFormProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [delivery, setDelivery] = useState(initialDelivery)
   const [pickup, setPickup] = useState(initialPickup)
@@ -34,7 +32,6 @@ export function StoreDeliveryOptionsForm({
       if (res && 'error' in res) setError(res.error)
       else {
         setSuccess(true)
-        router.refresh()
         setTimeout(() => setSuccess(false), 2500)
       }
     })

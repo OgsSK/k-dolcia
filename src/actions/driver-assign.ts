@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -41,6 +41,7 @@ const assignSchema = z.object({
 export async function assignDriverToOrderAction(
   input: unknown
 ): Promise<AssignActionState> {
+  refresh()
   const parsed = assignSchema.safeParse(input)
   if (!parsed.success) return { error: 'Requête invalide' }
 
@@ -119,6 +120,7 @@ export async function assignDriverToOrderAction(
 export async function toggleAutoAssignDriversAction(
   input: unknown
 ): Promise<AssignActionState> {
+  refresh()
   const schema = z.object({ enabled: z.boolean() })
   const parsed = schema.safeParse(input)
   if (!parsed.success) return { error: 'Requête invalide' }
@@ -143,6 +145,7 @@ export async function toggleAutoAssignDriversAction(
 export async function setPrimaryDriverAction(
   input: unknown
 ): Promise<AssignActionState> {
+  refresh()
   const schema = z.object({
     driverId: z.string().uuid(),
     makePrimary: z.boolean(),

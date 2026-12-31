@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -46,6 +46,7 @@ const categorySchema = z.object({
 export async function createCategoryAction(
   input: unknown
 ): Promise<AdminCategoryState> {
+  refresh()
   const parsed = categorySchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -75,6 +76,7 @@ export async function updateCategoryAction(
   id: string,
   input: unknown
 ): Promise<AdminCategoryState> {
+  refresh()
   const parsed = categorySchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -107,6 +109,7 @@ export async function toggleCategoryAction(
   id: string,
   is_active: boolean
 ): Promise<AdminCategoryState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase } = ctx
@@ -127,6 +130,7 @@ export async function toggleCategoryAction(
 export async function deleteCategoryAction(
   id: string
 ): Promise<AdminCategoryState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase } = ctx

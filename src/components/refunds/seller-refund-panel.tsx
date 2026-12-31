@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
   XCircle,
@@ -62,7 +61,6 @@ export function SellerRefundPanel({
   orderTotal,
   messages,
 }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<Mode>('idle')
   const [infoMessage, setInfoMessage] = useState('')
@@ -100,7 +98,6 @@ export function SellerRefundPanel({
       if (res && 'error' in res) setError(res.error)
       else {
         reset()
-        router.refresh()
       }
     })
   }
@@ -121,7 +118,6 @@ export function SellerRefundPanel({
       if (res && 'error' in res) setError(res.error)
       else {
         reset()
-        router.refresh()
       }
     })
   }
@@ -141,7 +137,6 @@ export function SellerRefundPanel({
       if (res && 'error' in res) setError(res.error)
       else {
         reset()
-        router.refresh()
       }
     })
   }
@@ -160,7 +155,6 @@ export function SellerRefundPanel({
       if (res && 'error' in res) setError(res.error)
       else {
         reset()
-        router.refresh()
       }
     })
   }

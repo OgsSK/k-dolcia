@@ -87,9 +87,7 @@ export function ReviewForm({
       if (onSuccess) onSuccess()
       if (!isEdit) {
         router.push(`/compte/commandes/${orderId}`)
-        router.refresh()
       } else {
-        router.refresh()
       }
     })
   }

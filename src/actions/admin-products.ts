@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 
 export type AdminProductState =
@@ -34,6 +34,7 @@ async function requireAdmin() {
 export async function adminHideProductAction(
   productId: string
 ): Promise<AdminProductState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase } = ctx
@@ -53,6 +54,7 @@ export async function adminHideProductAction(
 export async function adminShowProductAction(
   productId: string
 ): Promise<AdminProductState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase } = ctx

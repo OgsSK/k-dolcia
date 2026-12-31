@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createNotification } from '@/lib/notifications'
 
@@ -44,6 +44,7 @@ export async function adminCancelOrderAction(
   orderId: string,
   reason: string
 ): Promise<AdminOrderState> {
+  refresh()
   if (!reason.trim()) return { error: 'Motif requis' }
 
   const ctx = await requireAdmin()

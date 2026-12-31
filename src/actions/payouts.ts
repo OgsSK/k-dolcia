@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -48,6 +48,7 @@ const payoutSchema = z.object({
 export async function createPayoutAction(
   input: unknown
 ): Promise<PayoutState> {
+  refresh()
   const parsed = payoutSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -109,6 +110,7 @@ export async function createPayoutAction(
 export async function markPayoutPaidAction(
   id: string
 ): Promise<PayoutState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, user } = ctx
@@ -164,6 +166,7 @@ export async function markPayoutPaidAction(
 }
 
 export async function deletePayoutAction(id: string): Promise<PayoutState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase } = ctx

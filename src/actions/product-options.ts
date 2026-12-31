@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -119,6 +119,7 @@ export async function createOptionGroupAction(
   productId: string,
   input: unknown
 ): Promise<OptionState> {
+  refresh()
   const parsed = groupSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -169,6 +170,7 @@ export async function updateOptionGroupAction(
   groupId: string,
   input: unknown
 ): Promise<OptionState> {
+  refresh()
   const parsed = groupSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -200,6 +202,7 @@ export async function updateOptionGroupAction(
 export async function deleteOptionGroupAction(
   groupId: string
 ): Promise<OptionState> {
+  refresh()
   const auth = await requireAuth()
   if ('error' in auth) return { error: auth.error }
   const { supabase, user } = auth
@@ -223,6 +226,7 @@ export async function createOptionAction(
   groupId: string,
   input: unknown
 ): Promise<OptionState> {
+  refresh()
   const parsed = optionSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -282,6 +286,7 @@ export async function updateOptionAction(
   optionId: string,
   input: unknown
 ): Promise<OptionState> {
+  refresh()
   const parsed = optionSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -324,6 +329,7 @@ export async function updateOptionAction(
 export async function deleteOptionAction(
   optionId: string
 ): Promise<OptionState> {
+  refresh()
   const auth = await requireAuth()
   if ('error' in auth) return { error: auth.error }
   const { supabase, user } = auth

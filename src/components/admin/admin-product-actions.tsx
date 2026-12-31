@@ -1,7 +1,6 @@
 'use client'
 
 import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,7 +14,6 @@ interface Props {
 }
 
 export function AdminProductActions({ productId, isActive }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
   function handleToggle() {
@@ -25,7 +23,6 @@ export function AdminProductActions({ productId, isActive }: Props) {
       } else {
         await adminShowProductAction(productId)
       }
-      router.refresh()
     })
   }
 

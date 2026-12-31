@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Plus, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,7 +19,6 @@ function slugify(s: string): string {
 }
 
 export function AdminCategoryForm() {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -50,7 +48,6 @@ export function AdminCategoryForm() {
         setName('')
         setSlug('')
         setOrder('20')
-        router.refresh()
       }
     })
   }

@@ -3,7 +3,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Plus,
   Edit3,
@@ -308,7 +307,6 @@ function AddressForm({
 // ============================================================
 
 export function AddressesList({ addresses }: AddressesListProps) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'list' | 'add' | string>('list')
   const [error, setError] = useState<string | null>(null)
@@ -323,7 +321,6 @@ export function AddressesList({ addresses }: AddressesListProps) {
       if (res && 'error' in res) setError(res.error)
       else {
         setMode('list')
-        router.refresh()
       }
     })
   }
@@ -333,7 +330,6 @@ export function AddressesList({ addresses }: AddressesListProps) {
     startTransition(async () => {
       const res = await deleteAddressAction(id)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -342,7 +338,6 @@ export function AddressesList({ addresses }: AddressesListProps) {
     startTransition(async () => {
       const res = await setDefaultAddressAction(id)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -351,7 +346,6 @@ export function AddressesList({ addresses }: AddressesListProps) {
     startTransition(async () => {
       const res = await toggleLocationEnabledAction(id, enabled)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

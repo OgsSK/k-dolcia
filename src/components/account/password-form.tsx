@@ -3,7 +3,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Lock, Loader2, KeyRound } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -18,7 +17,6 @@ interface Props {
 }
 
 export function PasswordForm({ hasPassword }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -58,7 +56,6 @@ export function PasswordForm({ hasPassword }: Props) {
         form.reset()
         setNewPassword('')
         setConfirmPassword('')
-        router.refresh()
         setTimeout(() => setSuccess(false), 4000)
       }
     })

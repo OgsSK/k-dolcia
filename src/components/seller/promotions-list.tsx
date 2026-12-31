@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Plus,
   Edit3,
@@ -53,7 +52,6 @@ function typeIcon(type: string) {
 }
 
 export function PromotionsList({ promotions }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'list' | 'add' | string>('list')
   const [error, setError] = useState<string | null>(null)
@@ -63,7 +61,6 @@ export function PromotionsList({ promotions }: Props) {
     startTransition(async () => {
       const res = await togglePromotionAction(id, active)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 
@@ -73,7 +70,6 @@ export function PromotionsList({ promotions }: Props) {
     startTransition(async () => {
       const res = await deletePromotionAction(id)
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { RotateCcw, Loader2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,7 +21,6 @@ const CATEGORIES = Object.entries(REFUND_CATEGORY_LABELS).map(
 )
 
 export function RefundRequestForm({ orderId, orderTotal }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [open, setOpen] = useState(false)
   const [category, setCategory] = useState('')
@@ -60,7 +58,6 @@ export function RefundRequestForm({ orderId, orderTotal }: Props) {
       if (res && 'error' in res) {
         setError(res.error)
       } else {
-        router.refresh()
       }
     })
   }

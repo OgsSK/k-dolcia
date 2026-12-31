@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -81,6 +81,7 @@ async function getSellerStore() {
 }
 
 export async function createProduct(input: unknown): Promise<ProductState> {
+  refresh()
   const parsed = productSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -139,6 +140,7 @@ export async function updateProduct(
   productId: string,
   input: unknown
 ): Promise<ProductState> {
+  refresh()
   const parsed = productSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -191,6 +193,7 @@ export async function updateProduct(
 }
 
 export async function deleteProduct(productId: string): Promise<ProductState> {
+  refresh()
   const ctx = await getSellerStore()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx

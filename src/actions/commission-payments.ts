@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -112,6 +112,7 @@ async function requireAdmin() {
 export async function confirmCommissionPaymentAction(
   paymentId: string
 ): Promise<CommissionPaymentState> {
+  refresh()
   const ctx = await requireAdmin()
   if ('error' in ctx) return { error: ctx.error }
   const { admin, user } = ctx
@@ -176,6 +177,7 @@ export async function rejectCommissionPaymentAction(
   paymentId: string,
   reason: string
 ): Promise<CommissionPaymentState> {
+  refresh()
   if (!reason.trim()) return { error: 'Motif requis' }
 
   const ctx = await requireAdmin()

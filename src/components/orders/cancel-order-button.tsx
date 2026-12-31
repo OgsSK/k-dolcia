@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { XCircle, Loader2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
@@ -12,7 +11,6 @@ interface Props {
 }
 
 export function CancelOrderButton({ orderId }: Props) {
-  const router = useRouter()
   const [confirming, setConfirming] = useState(false)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -24,7 +22,6 @@ export function CancelOrderButton({ orderId }: Props) {
       if (res && 'error' in res) {
         setError(res.error)
       } else {
-        router.refresh()
       }
     })
   }

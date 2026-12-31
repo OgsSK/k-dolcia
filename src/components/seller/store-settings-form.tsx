@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   Save,
   Loader2,
@@ -91,7 +90,6 @@ interface Props {
 }
 
 export function StoreSettingsForm({ store, zones, bounds }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [state, setState] = useState<StoreSettingsState>(null)
 
@@ -151,7 +149,6 @@ export function StoreSettingsForm({ store, zones, bounds }: Props) {
       })
       setState(res)
       if (res && 'success' in res) {
-        router.refresh()
       }
     })
   }

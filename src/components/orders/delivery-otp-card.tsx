@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Copy, RefreshCw, KeyRound, Check, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -21,7 +20,6 @@ export function DeliveryOtpCard({
   isPickup,
   canRegenerate,
 }: Props) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -42,7 +40,6 @@ export function DeliveryOtpCard({
     startTransition(async () => {
       const res = await regenerateDeliveryOtpAction({ orderId })
       if (res && 'error' in res) setError(res.error)
-      else router.refresh()
     })
   }
 

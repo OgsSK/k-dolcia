@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   Star,
@@ -369,7 +368,6 @@ function AdminReviewActions({
   reviewId: string
   currentStatus: string
 }) {
-  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -382,7 +380,6 @@ function AdminReviewActions({
         setError(res.error)
         return
       }
-      router.refresh()
       setConfirmDelete(false)
     })
   }

@@ -2,7 +2,7 @@
 
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -20,6 +20,7 @@ const profileSchema = z.object({
 export async function updateProfileAction(
   input: unknown
 ): Promise<ProfileState> {
+  refresh()
   const parsed = profileSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -89,6 +90,7 @@ const passwordSchema = z
 export async function updatePasswordAction(
   input: unknown
 ): Promise<ProfileState> {
+  refresh()
   const parsed = passwordSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 

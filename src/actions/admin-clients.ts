@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
+import { refresh, revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notifyAndEmail } from '@/lib/email/notify'
@@ -46,6 +46,7 @@ export async function suspendClientAction(
   clientId: string,
   reason: string
 ): Promise<AdminClientActionState> {
+  refresh()
   if (!reason.trim()) return { error: 'Motif requis' }
 
   const auth = await requireAdmin()
@@ -120,6 +121,7 @@ export async function suspendClientAction(
 export async function reactivateClientAction(
   clientId: string
 ): Promise<AdminClientActionState> {
+  refresh()
   const auth = await requireAdmin()
   if ('error' in auth) return { error: auth.error }
 

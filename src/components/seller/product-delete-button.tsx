@@ -21,7 +21,6 @@ export function ProductDeleteButton({ productId }: { productId: string }) {
         setError(res.error)
       } else {
         router.push('/vendeur/produits')
-        router.refresh()
       }
     })
   }

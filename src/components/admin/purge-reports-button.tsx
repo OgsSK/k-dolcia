@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { Trash2, Loader2, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { adminPurgeResolvedStoreReportsAction } from '@/actions/store-reports'
@@ -11,7 +10,6 @@ interface Props {
 }
 
 export function PurgeReportsButton({ totalResolved }: Props) {
-  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [days, setDays] = useState(30)
   const [error, setError] = useState<string | null>(null)
@@ -29,7 +27,6 @@ export function PurgeReportsButton({ totalResolved }: Props) {
         return
       }
       setSuccess(res.deleted)
-      router.refresh()
     })
   }
 
