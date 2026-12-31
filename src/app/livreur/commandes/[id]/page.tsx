@@ -195,7 +195,7 @@ export default async function DriverOrderDetailPage({
     )
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-8 space-y-6">
       <Link
         href="/livreur"
         className="inline-flex items-center gap-1 text-sm text-berry-600 hover:underline"

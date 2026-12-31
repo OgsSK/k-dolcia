@@ -1,4 +1,4 @@
-// src/app/(protected)/livreur/compte/page.tsx
+// src/app/livreur/compte/page.tsx
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -19,7 +19,7 @@ export default async function DriverAccountPage() {
   if (!ctx) redirect('/')
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8 space-y-6">
+    <div className="mx-auto max-w-xl px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-8 space-y-6">
       <Link
         href="/livreur"
         className="inline-flex items-center gap-1 text-sm text-berry-600 hover:underline"

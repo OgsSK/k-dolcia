@@ -88,7 +88,7 @@ export default async function DriverDashboardPage() {
   })
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-8 space-y-6">
       <DriverRealtime driverId={ctx.id} />
       <PwaSetupCard audience="driver" hideWhenDone />
 
