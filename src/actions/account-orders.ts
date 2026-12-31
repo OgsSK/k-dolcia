@@ -1,6 +1,5 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 
 export async function markOrdersAsSeenAction() {
@@ -20,6 +19,6 @@ export async function markOrdersAsSeenAction() {
     return { error: 'Erreur' }
   }
 
-  revalidatePath('/compte')
+  // Pas de revalidatePath : il viderait tout le cache de navigation à chaque visite
   return { success: true }
 }

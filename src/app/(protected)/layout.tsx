@@ -4,7 +4,7 @@ import { io } from 'next/cache'
 import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { AutoBreadcrumbs } from '@/components/ui/auto-breadcrumbs'
-import { PageLoading } from '@/components/ui/page-loading'
+import { ProtectedFallback } from '@/components/layout/protected-fallback'
 
 export const instant = false
 
@@ -37,7 +37,7 @@ export default function ProtectedLayout({
   children: React.ReactNode
 }) {
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<ProtectedFallback />}>
       <AccountGate>
         <AutoBreadcrumbs />
         {children}

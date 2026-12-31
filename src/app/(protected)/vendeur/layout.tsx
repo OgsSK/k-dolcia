@@ -8,7 +8,7 @@ import { SellerBottomNav } from '@/components/seller/seller-bottom-nav'
 import { Sidebar, type SidebarItem } from '@/components/ui/sidebar'
 import { DashTopbar } from '@/components/dashboard/dash-topbar'
 import { Logo } from '@/components/layout/logo'
-import { PageLoading } from '@/components/ui/page-loading'
+import { ProtectedFallback } from '@/components/layout/protected-fallback'
 
 const NAV: SidebarItem[] = [
   { href: '/vendeur', label: 'Tableau de bord', icon: 'dashboard', exact: true },
@@ -89,7 +89,7 @@ async function SellerShell({ children }: { children: React.ReactNode }) {
 
 export default function VendeurLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<ProtectedFallback />}>
       <SellerShell>{children}</SellerShell>
     </Suspense>
   )

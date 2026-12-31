@@ -53,6 +53,11 @@ Stack: Next.js 16.5 (cacheComponents, partialPrefetching) + Supabase, deployed o
 - /admin/push broadcast (clients/sellers/drivers/all) -> notifications + push (respects push_promos), table push_broadcasts; action called with plain args (preview Cloudflare WAF returned 403 on that multipart form)
 - Seller shell (vendeur/layout.tsx): desktop sidebar + DashTopbar (mobile menu, notifications, order alarm) + SellerBottomNav 5 tabs; Driver bottom nav (livreur/layout.tsx); AutoBreadcrumbs excluded on /vendeur & /admin; admin commissions store rows stack on mobile; home CTAs full width on mobile
 
+## Dec 2026 — Mobile polish (zoom, auth flicker, caching)
+- Inputs 16px on mobile (no iOS auto-zoom); viewport keeps pinch zoom
+- Header snapshot (components/layout/chrome-snapshot.tsx) shown as Suspense fallback; ProtectedFallback keeps chrome on public->protected nav; cleared on logout
+- experimental.staleTimes {dynamic:60, static:300}; PageLoading fades in after 350ms (.kd-late); markOrdersAsSeen no longer revalidates (kept router cache)
+
 ## Backlog
 - P2: admin-refund-actions & delete-account still use router.refresh()
 
