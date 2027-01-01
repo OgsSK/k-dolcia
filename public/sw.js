@@ -1,6 +1,10 @@
-const CACHE = 'kdolcia-v5'
-const PAGES = 'kdolcia-pages-v1'
-const IMAGES = 'kdolcia-images-v1'
+// public/sw.js
+// ⚠️ Toute modif de ce fichier doit bumper VERSION pour purger les caches.
+
+const VERSION = 'v6'
+const CACHE = `kdolcia-${VERSION}`
+const PAGES = 'kdolcia-pages-v2'
+const IMAGES = 'kdolcia-images-v2'
 const KEEP = [CACHE, PAGES, IMAGES]
 const OFFLINE_URL = '/offline'
 const MAX_PAGES = 20
@@ -15,7 +19,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys()
-      await Promise.all(keys.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k)))
+      await Promise.all(
+        keys.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k))
+      )
       if (self.registration.navigationPreload) {
         await self.registration.navigationPreload.enable()
       }
@@ -37,16 +43,25 @@ async function putAndTrim(name, req, res, max) {
   await trim(name, max)
 }
 
-function isStaticAsset(url) {
+function isCacheableStaticAsset(url) {
+  // ❌ Ne JAMAIS mettre en cache /_next/static/* (chunks JS/CSS, Turbopack).
+  //    Un cache-first sert des modules fantômes (« module factory is not
+  //    available ») ou l'ancienne UI après un rebuild.
+  //    On laisse le cache HTTP du navigateur gérer ces fichiers immuables.
+  if (url.pathname.startsWith('/_next/static/')) return false
+
+  // ✅ Icônes PWA uniquement (stables et utiles hors ligne).
   return (
-    url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/icon') ||
     url.pathname.startsWith('/apple-icon')
   )
 }
 
 function isOfflineReadable(url) {
-  return url.pathname.startsWith('/produits/') || url.pathname.startsWith('/boutiques/')
+  return (
+    url.pathname.startsWith('/produits/') ||
+    url.pathname.startsWith('/boutiques/')
+  )
 }
 
 function cacheFirst(event, name, max) {
@@ -59,7 +74,9 @@ function cacheFirst(event, name, max) {
           if (res.ok) {
             const clone = res.clone()
             event.waitUntil(
-              max ? putAndTrim(name, req, clone, max) : caches.open(name).then((c) => c.put(req, clone))
+              max
+                ? putAndTrim(name, req, clone, max)
+                : caches.open(name).then((c) => c.put(req, clone))
             )
           }
           return res
@@ -70,7 +87,8 @@ function cacheFirst(event, name, max) {
 
 self.addEventListener('message', (event) => {
   const data = event.data
-  if (!data || data.type !== 'cache-page' || typeof data.path !== 'string') return
+  if (!data || data.type !== 'cache-page' || typeof data.path !== 'string')
+    return
   const url = new URL(data.path, self.location.origin)
   if (url.origin !== self.location.origin || !isOfflineReadable(url)) return
   event.waitUntil(
@@ -90,21 +108,32 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
 
-  // Fichiers versionnés : cache d'abord (instantané au 2e chargement)
-  if (isStaticAsset(url)) return cacheFirst(event, CACHE)
+  // Icônes PWA uniquement : cache d'abord
+  if (isCacheableStaticAsset(url)) return cacheFirst(event, CACHE)
 
   // Photos optimisées : gardées pour l'affichage hors ligne
-  if (url.pathname === '/_next/image') return cacheFirst(event, IMAGES, MAX_IMAGES)
+  if (url.pathname === '/_next/image')
+    return cacheFirst(event, IMAGES, MAX_IMAGES)
 
   // Pages : réseau d'abord ; fiches produit/boutique gardées pour le hors ligne
   if (req.mode === 'navigate') {
     event.respondWith(
       (async () => {
         try {
-          const preloaded = await event.preloadResponse
-          const res = preloaded || (await fetch(req))
+          // Navigation preload : ne l'utiliser que si la réponse est OK.
+          // Un 307/redirect produit une opaqueredirect (ok === false) → fetch().
+          let preloaded = null
+          try {
+            preloaded = await event.preloadResponse
+          } catch {
+            preloaded = null
+          }
+          const res =
+            preloaded && preloaded.ok ? preloaded : await fetch(req)
           if (res.ok && isOfflineReadable(url)) {
-            event.waitUntil(putAndTrim(PAGES, url.pathname, res.clone(), MAX_PAGES))
+            event.waitUntil(
+              putAndTrim(PAGES, url.pathname, res.clone(), MAX_PAGES)
+            )
           }
           return res
         } catch {
@@ -123,7 +152,7 @@ self.addEventListener('fetch', (event) => {
       })()
     )
   }
-  // Tout le reste (RSC, données, API) passe sans intermédiaire
+  // Tout le reste (RSC, données, API, /_next/static/*) passe sans intermédiaire
 })
 
 // ===== Notifications push =====
@@ -143,19 +172,26 @@ self.addEventListener('push', (event) => {
       tag: data.tag || undefined,
       renotify: Boolean(data.tag),
       data: { url: data.url || '/' },
-      // Alerte forte (nouvelle commande, relance) : vibration longue et reste affichée
       requireInteraction: Boolean(data.urgent),
-      vibrate: data.urgent ? [400, 150, 400, 150, 800, 150, 400] : [120, 60, 120],
+      vibrate: data.urgent
+        ? [400, 150, 400, 150, 800, 150, 400]
+        : [120, 60, 120],
     })
   )
 })
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const target = new URL(event.notification.data?.url || '/', self.location.origin).href
+  const target = new URL(
+    event.notification.data?.url || '/',
+    self.location.origin
+  ).href
   event.waitUntil(
     (async () => {
-      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const wins = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      })
       for (const w of wins) {
         if ('focus' in w) {
           await w.focus()

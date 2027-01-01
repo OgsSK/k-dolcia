@@ -115,6 +115,25 @@ export type Database = {
         }
         Relationships: []
       }
+      app_secrets: {
+        Row: {
+          created_at: string
+          key: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          key: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          key?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       cart_items: {
         Row: {
           cart_id: string
@@ -176,9 +195,9 @@ export type Database = {
       }
       carts: {
         Row: {
-          reminder_sent_at: string | null
           created_at: string | null
           id: string
+          reminder_sent_at: string | null
           session_token: string | null
           store_id: string | null
           updated_at: string | null
@@ -186,18 +205,18 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          reminder_sent_at?: string | null
           created_at?: string | null
           id?: string
+          reminder_sent_at?: string | null
           session_token?: string | null
           store_id?: string | null
           updated_at?: string | null
           user_id?: string | null
         }
         Update: {
-          reminder_sent_at?: string | null
           created_at?: string | null
           id?: string
+          reminder_sent_at?: string | null
           session_token?: string | null
           store_id?: string | null
           updated_at?: string | null
@@ -215,9 +234,6 @@ export type Database = {
       }
       commission_payments: {
         Row: {
-          proof_path: string | null
-          payer_name: string | null
-          payer_phone: string | null
           amount: number
           confirmed_at: string | null
           confirmed_by: string | null
@@ -226,6 +242,9 @@ export type Database = {
           id: string
           method: Database["public"]["Enums"]["commission_payment_method"]
           notes: string | null
+          payer_name: string | null
+          payer_phone: string | null
+          proof_path: string | null
           reference: string | null
           rejection_reason: string | null
           seller_id: string
@@ -234,9 +253,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          proof_path?: string | null
-          payer_name?: string | null
-          payer_phone?: string | null
           amount: number
           confirmed_at?: string | null
           confirmed_by?: string | null
@@ -245,6 +261,9 @@ export type Database = {
           id?: string
           method: Database["public"]["Enums"]["commission_payment_method"]
           notes?: string | null
+          payer_name?: string | null
+          payer_phone?: string | null
+          proof_path?: string | null
           reference?: string | null
           rejection_reason?: string | null
           seller_id: string
@@ -252,9 +271,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          proof_path?: string | null
-          payer_name?: string | null
-          payer_phone?: string | null
           amount?: number
           confirmed_at?: string | null
           confirmed_by?: string | null
@@ -263,6 +279,9 @@ export type Database = {
           id?: string
           method?: Database["public"]["Enums"]["commission_payment_method"]
           notes?: string | null
+          payer_name?: string | null
+          payer_phone?: string | null
+          proof_path?: string | null
           reference?: string | null
           rejection_reason?: string | null
           seller_id?: string
@@ -596,6 +615,37 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          push_delivery: boolean
+          push_orders: boolean
+          push_payments: boolean
+          push_promos: boolean
+          push_reminders: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          push_delivery?: boolean
+          push_orders?: boolean
+          push_payments?: boolean
+          push_promos?: boolean
+          push_reminders?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          push_delivery?: boolean
+          push_orders?: boolean
+          push_payments?: boolean
+          push_promos?: boolean
+          push_reminders?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
@@ -751,9 +801,6 @@ export type Database = {
       }
       orders: {
         Row: {
-          driver_reminder_count: number
-          seller_reminder_count: number
-          seller_reminded_at: string | null
           accepted_at: string | null
           awaiting_payment_since: string | null
           cancelled_at: string | null
@@ -783,6 +830,7 @@ export type Database = {
           driver_id: string | null
           driver_refusal_reason: string | null
           driver_refused_at: string | null
+          driver_reminder_count: number
           id: string
           order_number: string
           payment_dispute_reason: string | null
@@ -804,6 +852,8 @@ export type Database = {
           refusal_reason: string | null
           scheduled_for: string | null
           seller_net_amount: number | null
+          seller_reminded_at: string | null
+          seller_reminder_count: number
           service_fee: number | null
           status: Database["public"]["Enums"]["order_status"]
           store_id: string
@@ -813,9 +863,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          driver_reminder_count?: number
-          seller_reminder_count?: number
-          seller_reminded_at?: string | null
           accepted_at?: string | null
           awaiting_payment_since?: string | null
           cancelled_at?: string | null
@@ -845,6 +892,7 @@ export type Database = {
           driver_id?: string | null
           driver_refusal_reason?: string | null
           driver_refused_at?: string | null
+          driver_reminder_count?: number
           id?: string
           order_number: string
           payment_dispute_reason?: string | null
@@ -866,6 +914,8 @@ export type Database = {
           refusal_reason?: string | null
           scheduled_for?: string | null
           seller_net_amount?: number | null
+          seller_reminded_at?: string | null
+          seller_reminder_count?: number
           service_fee?: number | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id: string
@@ -874,9 +924,6 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          driver_reminder_count?: number
-          seller_reminder_count?: number
-          seller_reminded_at?: string | null
           accepted_at?: string | null
           awaiting_payment_since?: string | null
           cancelled_at?: string | null
@@ -906,6 +953,7 @@ export type Database = {
           driver_id?: string | null
           driver_refusal_reason?: string | null
           driver_refused_at?: string | null
+          driver_reminder_count?: number
           id?: string
           order_number?: string
           payment_dispute_reason?: string | null
@@ -927,6 +975,8 @@ export type Database = {
           refusal_reason?: string | null
           scheduled_for?: string | null
           seller_net_amount?: number | null
+          seller_reminded_at?: string | null
+          seller_reminder_count?: number
           service_fee?: number | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id?: string
@@ -1692,6 +1742,93 @@ export type Database = {
           },
         ]
       }
+      push_broadcasts: {
+        Row: {
+          audience: string
+          body: string
+          created_at: string
+          id: string
+          recipients: number
+          sent_by: string | null
+          title: string
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          body: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by?: string | null
+          title: string
+          url?: string | null
+        }
+        Update: {
+          audience?: string
+          body?: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          sent_by?: string | null
+          title?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_used_at: string | null
+          p256dh: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_used_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_used_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      rate_limits: {
+        Row: {
+          hits: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          hits?: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          hits?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       refund_messages: {
         Row: {
           attachments: NonNullable<Json>
@@ -2018,18 +2155,18 @@ export type Database = {
       }
       seller_profiles: {
         Row: {
-          commission_invoice_period: string | null
-          commission_invoice_amount: number | null
-          commission_due_at: string | null
-          commission_pre_reminder_at: string | null
           activity_type: Database["public"]["Enums"]["seller_activity_type"]
           approved_at: string | null
           approved_by: string | null
           business_name: string
           commission_cycle_started_at: string | null
+          commission_due_at: string | null
+          commission_invoice_amount: number | null
+          commission_invoice_period: string | null
           commission_invoice_sent_at: string | null
           commission_last_reminder_at: string | null
           commission_overdue_since: string | null
+          commission_pre_reminder_at: string | null
           contact_email: string | null
           contact_phone: string | null
           created_at: string | null
@@ -2049,18 +2186,18 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          commission_invoice_period?: string | null
-          commission_invoice_amount?: number | null
-          commission_due_at?: string | null
-          commission_pre_reminder_at?: string | null
           activity_type: Database["public"]["Enums"]["seller_activity_type"]
           approved_at?: string | null
           approved_by?: string | null
           business_name: string
           commission_cycle_started_at?: string | null
+          commission_due_at?: string | null
+          commission_invoice_amount?: number | null
+          commission_invoice_period?: string | null
           commission_invoice_sent_at?: string | null
           commission_last_reminder_at?: string | null
           commission_overdue_since?: string | null
+          commission_pre_reminder_at?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string | null
@@ -2079,18 +2216,18 @@ export type Database = {
           verification_notes?: string | null
         }
         Update: {
-          commission_invoice_period?: string | null
-          commission_invoice_amount?: number | null
-          commission_due_at?: string | null
-          commission_pre_reminder_at?: string | null
           activity_type?: Database["public"]["Enums"]["seller_activity_type"]
           approved_at?: string | null
           approved_by?: string | null
           business_name?: string
           commission_cycle_started_at?: string | null
+          commission_due_at?: string | null
+          commission_invoice_amount?: number | null
+          commission_invoice_period?: string | null
           commission_invoice_sent_at?: string | null
           commission_last_reminder_at?: string | null
           commission_overdue_since?: string | null
+          commission_pre_reminder_at?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string | null
@@ -2241,12 +2378,6 @@ export type Database = {
       }
       stores: {
         Row: {
-          commission_rate: number | null
-          commission_exempt: boolean
-          commission_exempt_since: string | null
-          commission_exempt_note: string | null
-          commission_suspended_at: string | null
-          commission_suspended_mode: string | null
           accepts_cash_on_delivery: boolean
           accepts_delivery: boolean | null
           accepts_online_payment: boolean
@@ -2256,8 +2387,16 @@ export type Database = {
           average_rating: number | null
           business_hours: Json | null
           city: string | null
+          commission_exempt: boolean
+          commission_exempt_note: string | null
+          commission_exempt_since: string | null
+          commission_rate: number | null
+          commission_suspended_at: string | null
+          commission_suspended_mode: string | null
           cover_url: string | null
           created_at: string | null
+          deleted_at: string | null
+          deletion_reason: string | null
           description: string | null
           district: string | null
           email: string | null
@@ -2295,12 +2434,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          commission_rate?: number | null
-          commission_exempt?: boolean
-          commission_exempt_since?: string | null
-          commission_exempt_note?: string | null
-          commission_suspended_at?: string | null
-          commission_suspended_mode?: string | null
           accepts_cash_on_delivery?: boolean
           accepts_delivery?: boolean | null
           accepts_online_payment?: boolean
@@ -2310,8 +2443,16 @@ export type Database = {
           average_rating?: number | null
           business_hours?: Json | null
           city?: string | null
+          commission_exempt?: boolean
+          commission_exempt_note?: string | null
+          commission_exempt_since?: string | null
+          commission_rate?: number | null
+          commission_suspended_at?: string | null
+          commission_suspended_mode?: string | null
           cover_url?: string | null
           created_at?: string | null
+          deleted_at?: string | null
+          deletion_reason?: string | null
           description?: string | null
           district?: string | null
           email?: string | null
@@ -2348,12 +2489,6 @@ export type Database = {
           whatsapp_phone?: string | null
         }
         Update: {
-          commission_rate?: number | null
-          commission_exempt?: boolean
-          commission_exempt_since?: string | null
-          commission_exempt_note?: string | null
-          commission_suspended_at?: string | null
-          commission_suspended_mode?: string | null
           accepts_cash_on_delivery?: boolean
           accepts_delivery?: boolean | null
           accepts_online_payment?: boolean
@@ -2363,8 +2498,16 @@ export type Database = {
           average_rating?: number | null
           business_hours?: Json | null
           city?: string | null
+          commission_exempt?: boolean
+          commission_exempt_note?: string | null
+          commission_exempt_since?: string | null
+          commission_rate?: number | null
+          commission_suspended_at?: string | null
+          commission_suspended_mode?: string | null
           cover_url?: string | null
           created_at?: string | null
+          deleted_at?: string | null
+          deletion_reason?: string | null
           description?: string | null
           district?: string | null
           email?: string | null
@@ -2591,52 +2734,28 @@ export type Database = {
           },
         ]
       }
-      push_subscriptions: {
-        Row: { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; user_agent: string | null; created_at: string; last_used_at: string | null }
-        Insert: { id?: string; user_id: string; endpoint: string; p256dh: string; auth: string; user_agent?: string | null; created_at?: string; last_used_at?: string | null }
-        Update: { id?: string; user_id?: string; endpoint?: string; p256dh?: string; auth?: string; user_agent?: string | null; created_at?: string; last_used_at?: string | null }
-        Relationships: []
-      }
-      app_secrets: {
-        Row: { key: string; value: Json; created_at: string }
-        Insert: { key: string; value: Json; created_at?: string }
-        Update: { key?: string; value?: Json; created_at?: string }
-        Relationships: []
-      }
-      notification_preferences: {
-        Row: { user_id: string; push_orders: boolean; push_delivery: boolean; push_payments: boolean; push_reminders: boolean; push_promos: boolean; updated_at: string }
-        Insert: { user_id: string; push_orders?: boolean; push_delivery?: boolean; push_payments?: boolean; push_reminders?: boolean; push_promos?: boolean; updated_at?: string }
-        Update: { user_id?: string; push_orders?: boolean; push_delivery?: boolean; push_payments?: boolean; push_reminders?: boolean; push_promos?: boolean; updated_at?: string }
-        Relationships: []
-      }
-      push_broadcasts: {
-        Row: { id: string; audience: string; title: string; body: string; url: string | null; recipients: number; sent_by: string | null; created_at: string }
-        Insert: { id?: string; audience: string; title: string; body: string; url?: string | null; recipients?: number; sent_by?: string | null; created_at?: string }
-        Update: { id?: string; audience?: string; title?: string; body?: string; url?: string | null; recipients?: number; sent_by?: string | null; created_at?: string }
-        Relationships: []
-      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_user_identities: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       commission_seller_summary: {
-        Args: { p_seller: string; p_cutoff: string }
+        Args: { p_cutoff: string; p_seller: string }
         Returns: {
-          billed_revenue: number
           billed_commission: number
           billed_refunded: number
-          current_revenue: number
+          billed_revenue: number
           current_commission: number
           current_refunded: number
+          current_revenue: number
           paid: number
           pending: number
           pending_count: number
         }[]
-      }
-      admin_delete_user_identities: {
-        Args: { p_user_id: string }
-        Returns: undefined
       }
       current_driver_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_user_role: {
@@ -2648,16 +2767,34 @@ export type Database = {
         Args: { lat1: number; lat2: number; lon1: number; lon2: number }
         Returns: number
       }
+      hit_rate_limit: {
+        Args: { p_key: string; p_max: number; p_window_seconds: number }
+        Returns: boolean
+      }
       increment_promotion_uses: {
         Args: { p_promo_id: string }
         Returns: undefined
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_privileged_caller: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       is_store_open: { Args: { p_store_id: string }; Returns: boolean }
       is_store_owner: { Args: { p_store_id: string }; Returns: boolean }
+      kd_call_order_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      kd_call_payment_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       owns_store: { Args: { store_uuid: string }; Returns: boolean }
+      seller_deletion_blockers: { Args: { p_seller: string }; Returns: Json }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      store_deletion_blockers: { Args: { p_store_id: string }; Returns: Json }
       validate_delivery_otp: {
         Args: { p_order_id: string; p_otp: string }
         Returns: Json

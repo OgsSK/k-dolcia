@@ -1,8 +1,8 @@
-// page d'accueil — HomePage
+// src/app/page.tsx
 
 import Link from 'next/link'
-import { Suspense, cache } from 'react'
-import { cacheLife, io } from 'next/cache'
+import { Suspense } from 'react'
+import { cacheLife } from 'next/cache'
 import {
   ArrowRight,
   Search,
@@ -13,7 +13,6 @@ import {
   Store as StoreIcon,
 } from 'lucide-react'
 import { createPublicClient } from '@/lib/supabase/public'
-import { createClient, getCurrentUser } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import { getCategoryTheme } from '@/lib/categories/themes'
 import { Button } from '@/components/ui/button'
@@ -29,6 +28,7 @@ import {
 } from '@/components/stores/store-card'
 import { computeStoreStatus } from '@/lib/stores/hours'
 import { RecentlyViewedRow } from '@/components/products/recently-viewed-row'
+import { getIsSeller } from '@/lib/seller/get-is-seller'
 
 export const instant = false
 
@@ -412,18 +412,8 @@ function HowItWorks() {
   )
 }
 
-const getIsSeller = cache(async () => {
-  await io()
-  const user = await getCurrentUser()
-  if (!user) return false
-  const supabaseAuth = await createClient()
-  const { data: seller } = await supabaseAuth
-    .from('seller_profiles')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-  return Boolean(seller)
-})
+// ✅ getIsSeller est désormais importé depuis '@/lib/seller/get-is-seller'
+//    (source unique de vérité partagée avec Footer et Hero).
 
 async function HeroSellerCta() {
   const isSeller = await getIsSeller()
@@ -501,7 +491,6 @@ async function SellerCtaBanner() {
 // ===== Page =====
 
 export default function HomePage() {
-
   return (
     <div>
       {/* ===== Hero ===== */}

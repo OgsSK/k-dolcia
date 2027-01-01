@@ -12,13 +12,30 @@ export type AccountState =
   | null
 
 const ACTIVE_ORDER_STATUSES = [
-  'pending_confirmation',
+  'awaiting_payment',
   'accepted',
   'preparing',
   'ready_for_pickup',
   'awaiting_delivery',
   'in_delivery',
+  'refund_in_progress',
 ]
+
+const PENDING_CONFIRMATION = 'pending_confirmation'
+const PAID_PAYMENT_STATUSES = ['succeeded', 'processing']
+const UNPAID_PAYMENT_STATUSES = ['pending', 'failed', 'cancelled']
+
+function paymentStatusOf(order: any): string {
+  return String(order?.payment_status ?? 'pending')
+}
+
+function isPaidStatus(status: string): boolean {
+  return PAID_PAYMENT_STATUSES.includes(status)
+}
+
+function isUnpaidStatus(status: string): boolean {
+  return UNPAID_PAYMENT_STATUSES.includes(status)
+}
 
 // ============================================================
 // SUPPRESSION DE COMPTE
@@ -43,7 +60,26 @@ export async function deleteAccountAction(
 
   const admin = createAdminClient()
 
-  // 1. Pré-check : commandes en cours côté client
+  // ------------------------------------------------------------
+  // 1. Côté client : pending_confirmation payées bloquent,
+  //    non payées seront annulées automatiquement.
+  // ------------------------------------------------------------
+  const { data: clientPending } = await admin
+    .from('orders')
+    .select('id, payment_status')
+    .eq('client_id', user.id)
+    .eq('status', PENDING_CONFIRMATION)
+
+  const paidClientPending = (clientPending ?? []).filter((o: any) =>
+    isPaidStatus(paymentStatusOf(o))
+  )
+
+  if (paidClientPending.length > 0) {
+    return {
+      error: `Vous avez ${paidClientPending.length} commande(s) en attente de confirmation déjà payée(s). Contactez le support avant de supprimer votre compte.`,
+    }
+  }
+
   const { count: activeClientOrders } = await admin
     .from('orders')
     .select('id', { count: 'exact', head: true })
@@ -56,7 +92,25 @@ export async function deleteAccountAction(
     }
   }
 
-  // 2. Pré-check : côté vendeur (si applicable)
+  // Annuler les pending_confirmation client non payées
+  const clientUnpaidPendingIds = (clientPending ?? [])
+    .filter((o: any) => isUnpaidStatus(paymentStatusOf(o)))
+    .map((o: any) => o.id)
+
+  if (clientUnpaidPendingIds.length > 0) {
+    await admin
+      .from('orders')
+      .update({
+        status: 'cancelled',
+        cancelled_reason: 'Compte client supprimé',
+        cancelled_at: new Date().toISOString(),
+      })
+      .in('id', clientUnpaidPendingIds)
+  }
+
+  // ------------------------------------------------------------
+  // 2. Côté vendeur : bloqueurs centralisés
+  // ------------------------------------------------------------
   const { data: seller } = await admin
     .from('seller_profiles')
     .select('id, status')
@@ -64,55 +118,106 @@ export async function deleteAccountAction(
     .maybeSingle()
 
   if (seller) {
-    // Commandes en cours sur sa boutique
-    const { data: store } = await admin
+    const { data: rawBlockers, error: blockersError } = await admin
+      .rpc('seller_deletion_blockers', { p_seller: seller.id })
+      .single()
+
+    if (blockersError || !rawBlockers) {
+      console.error('[account] seller blockers failed:', blockersError)
+      return {
+        error:
+          'Impossible de vérifier les conditions de suppression. Contactez le support.',
+      }
+    }
+
+    const b = rawBlockers as any
+
+    if (!b.can_delete) {
+      const parts: string[] = []
+      if (Number(b.commission_due ?? 0) > 0) {
+        parts.push(
+          `commission impayée (${Number(b.commission_due).toLocaleString('fr-FR')} FCFA)`
+        )
+      }
+      if (Number(b.active_orders ?? 0) > 0) {
+        parts.push(`${b.active_orders} commande(s) en cours sur vos boutiques`)
+      }
+      if (Number(b.pending_orders_paid ?? 0) > 0) {
+        parts.push(
+          `${b.pending_orders_paid} commande(s) en attente déjà payée(s)`
+        )
+      }
+      if (Number(b.open_refunds ?? 0) > 0) {
+        parts.push(`${b.open_refunds} remboursement(s) ouvert(s)`)
+      }
+      if (Number(b.pending_payouts ?? 0) > 0) {
+        parts.push(`${b.pending_payouts} versement(s) en attente`)
+      }
+
+      return {
+        error: `Suppression impossible : ${parts.join(', ') || 'conditions non remplies'}.`,
+      }
+    }
+
+    // Annuler les pending_confirmation non payées de ses boutiques
+    const { data: stores } = await admin
       .from('stores')
       .select('id')
       .eq('seller_id', seller.id)
-      .maybeSingle()
+      .is('deleted_at', null)
 
-    if (store) {
-      const { count: activeStoreOrders } = await admin
+    const storeIds = (stores ?? []).map((s: any) => s.id)
+
+    if (storeIds.length > 0) {
+      const { data: storePending } = await admin
         .from('orders')
-        .select('id', { count: 'exact', head: true })
-        .eq('store_id', store.id)
-        .in('status', ACTIVE_ORDER_STATUSES)
+        .select('id, payment_status')
+        .in('store_id', storeIds)
+        .eq('status', PENDING_CONFIRMATION)
 
-      if ((activeStoreOrders ?? 0) > 0) {
-        return {
-          error: `Vous avez ${activeStoreOrders} commande(s) en cours sur votre boutique. Terminez-les avant de supprimer votre compte.`,
-        }
+      const storeUnpaidIds = (storePending ?? [])
+        .filter((o: any) => isUnpaidStatus(paymentStatusOf(o)))
+        .map((o: any) => o.id)
+
+      if (storeUnpaidIds.length > 0) {
+        await admin
+          .from('orders')
+          .update({
+            status: 'cancelled',
+            cancelled_reason: 'Compte vendeur supprimé',
+            cancelled_at: new Date().toISOString(),
+          })
+          .in('id', storeUnpaidIds)
       }
-    }
 
-    // Versements en attente
-    const { count: pendingPayouts } = await admin
-      .from('payouts')
-      .select('id', { count: 'exact', head: true })
-      .eq('seller_id', seller.id)
-      .in('status', ['pending', 'processing'])
+      // Soft delete des boutiques du vendeur
+      await admin
+        .from('stores')
+        .update({
+          deleted_at: new Date().toISOString(),
+          deletion_reason: reason || 'Suppression du compte vendeur',
+          is_active: false,
+          is_manually_closed: true,
+          manually_closed_reason: 'Boutique supprimée',
+          manually_closed_until: null,
+        })
+        .in('id', storeIds)
 
-    if ((pendingPayouts ?? 0) > 0) {
-      return {
-        error: `Vous avez ${pendingPayouts} versement(s) en attente. Contactez le support pour les finaliser avant suppression.`,
-      }
-    }
+      // ============================================================
+      // Lot 5 — nettoyage en cascade (défense en profondeur)
+      // ============================================================
 
-    // Remboursements en attente (best-effort — la requête ne matche
-    // pas grand-chose mais on garde le pattern défensif)
-    const { count: pendingRefunds } = await admin
-      .from('refunds')
-      .select('id', { count: 'exact', head: true })
-      .in('status', ['pending', 'approved', 'processing'])
-      .eq(
-        'order_id',
-        store?.id ?? '00000000-0000-0000-0000-000000000000'
-      )
+      // Désactiver tous les produits des boutiques du vendeur
+      await admin
+        .from('products')
+        .update({ is_active: false })
+        .in('store_id', storeIds)
+        .eq('is_active', true)
 
-    if ((pendingRefunds ?? 0) > 0) {
-      return {
-        error: 'Vous avez des remboursements en cours. Contactez le support.',
-      }
+      // Retirer les favoris pointant vers ces boutiques
+      await admin.from('favorites').delete().in('store_id', storeIds)
+
+      // ============================================================
     }
   }
 
@@ -142,23 +247,14 @@ export async function deleteAccountAction(
   // ✅ 4. Hard delete de l'utilisateur Auth → libère l'email
   // ============================================================
 
-  // 4a. Supprime les identités OAuth (Google, etc.)
-  //     Sans ça, un prochain login Google retrouve l'ancien user_id
-  //     via le sub Google → refus « compte supprimé »
   try {
     await admin.rpc('admin_delete_user_identities', {
       p_user_id: user.id,
     })
   } catch (err) {
     console.error('[account] delete identities failed:', err)
-    // Non bloquant : à défaut, le user Google verra un message
-    // « compte supprimé » et ne pourra pas se réinscrire via Google
-    // tant que le support n'a pas nettoyé manuellement.
   }
 
-  // 4b. Hard delete de l'utilisateur Auth (shouldSoftDelete = false)
-  //     → libère l'email côté auth.users pour une future réinscription
-  //       ou un changement d'email vers cette adresse
   try {
     const { error: deleteAuthError } = await admin.auth.admin.deleteUser(
       user.id,
@@ -166,14 +262,12 @@ export async function deleteAccountAction(
     )
     if (deleteAuthError) {
       console.error('[account] deleteUser failed:', deleteAuthError)
-      // Non bloquant : le profil est déjà anonymisé et le soft delete
-      // est actif, mais l'email restera bloqué jusqu'à intervention.
     }
   } catch (err) {
     console.error('[account] deleteUser threw:', err)
   }
 
-  // 5. Sign out global (tue toutes les sessions)
+  // 5. Sign out global
   try {
     await supabase.auth.signOut()
   } catch {
@@ -224,5 +318,109 @@ export async function requestEmailChangeAction(
 
   return {
     success: `Un email de confirmation a été envoyé à ${newEmail}. Cliquez sur le lien pour valider le changement.`,
+  }
+}
+
+// ============================================================
+// BLOCKERS POUR SUPPRESSION DE COMPTE (fetch UI)
+// ============================================================
+
+export type MyDeletionBlockers =
+  | { error: string }
+  | {
+      can_delete: boolean
+      blockers: string[]
+      auto_cancel_count: number
+      is_seller: boolean
+    }
+
+export async function getMyDeletionBlockersAction(): Promise<MyDeletionBlockers> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Non authentifié' }
+
+  const admin = createAdminClient()
+  const blockers: string[] = []
+  let autoCancelCount = 0
+
+  // ----- Côté client -----
+  const { count: clientActive } = await admin
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .eq('client_id', user.id)
+    .in('status', ACTIVE_ORDER_STATUSES)
+
+  if ((clientActive ?? 0) > 0) {
+    blockers.push(`${clientActive} commande(s) en cours`)
+  }
+
+  const { data: clientPending } = await admin
+    .from('orders')
+    .select('id, payment_status')
+    .eq('client_id', user.id)
+    .eq('status', PENDING_CONFIRMATION)
+
+  const paidClientPending = (clientPending ?? []).filter((o: any) =>
+    isPaidStatus(paymentStatusOf(o))
+  )
+  const unpaidClientPending = (clientPending ?? []).filter((o: any) =>
+    isUnpaidStatus(paymentStatusOf(o))
+  )
+
+  if (paidClientPending.length > 0) {
+    blockers.push(
+      `${paidClientPending.length} commande(s) en attente déjà payée(s)`
+    )
+  }
+  autoCancelCount += unpaidClientPending.length
+
+  // ----- Côté vendeur -----
+  const { data: seller } = await admin
+    .from('seller_profiles')
+    .select('id')
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  const isSeller = Boolean(seller)
+
+  if (seller) {
+    const { data: rawBlockers } = await admin
+      .rpc('seller_deletion_blockers', { p_seller: seller.id })
+      .single()
+
+    const b = rawBlockers as any
+    if (b) {
+      if (Number(b.commission_due ?? 0) > 0) {
+        blockers.push(
+          `Commission impayée : ${Number(b.commission_due).toLocaleString('fr-FR')} FCFA`
+        )
+      }
+      if (Number(b.active_orders ?? 0) > 0) {
+        blockers.push(
+          `${b.active_orders} commande(s) en cours sur vos boutiques`
+        )
+      }
+      if (Number(b.pending_orders_paid ?? 0) > 0) {
+        blockers.push(
+          `${b.pending_orders_paid} commande(s) en attente déjà payée(s) sur vos boutiques`
+        )
+      }
+      if (Number(b.open_refunds ?? 0) > 0) {
+        blockers.push(`${b.open_refunds} remboursement(s) ouvert(s)`)
+      }
+      if (Number(b.pending_payouts ?? 0) > 0) {
+        blockers.push(`${b.pending_payouts} versement(s) en attente`)
+      }
+      autoCancelCount += Number(b.pending_orders_unpaid ?? 0)
+    }
+  }
+
+  return {
+    can_delete: blockers.length === 0,
+    blockers,
+    auto_cancel_count: autoCancelCount,
+    is_seller: isSeller,
   }
 }

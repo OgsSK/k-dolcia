@@ -1,3 +1,5 @@
+// src/components/products/product-card.tsx
+
 import Link from 'next/link'
 import Image from 'next/image'
 import { Star } from 'lucide-react'
@@ -18,12 +20,12 @@ export interface ProductCardData {
   total_reviews?: number
 }
 
+// ✅ Niveau 1 : seules les 2 valeurs avec un flux réel sont mappées.
+//    Les 3 valeurs mortes (on_reservation, scheduled, sold_out) sont retirées.
+//    → voir Niveau 2 (on_reservation) et Niveau 3 (scheduled / sold_out).
 const availabilityLabels: Record<string, string> = {
   available: 'Disponible',
-  on_reservation: 'Sur réservation',
-  scheduled: 'Programmé',
   unavailable: 'Indisponible',
-  sold_out: 'Épuisé',
 }
 
 const availabilityVariants: Record<
@@ -31,10 +33,7 @@ const availabilityVariants: Record<
   'success' | 'warning' | 'default' | 'danger'
 > = {
   available: 'success',
-  on_reservation: 'warning',
-  scheduled: 'warning',
   unavailable: 'default',
-  sold_out: 'danger',
 }
 
 export function ProductCard({ product }: { product: ProductCardData }) {

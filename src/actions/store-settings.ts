@@ -2,7 +2,7 @@
 
 'use server'
 
-import { refresh, revalidatePath } from 'next/cache'
+import { refresh, revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -54,7 +54,7 @@ const settingsSchema = z.object({
   is_active: z.boolean(),
   status_note: z.string().max(300).optional().nullable(),
   business_hours: businessHoursSchema,
-  // ✅ Nouveaux : géolocalisation
+  // Géolocalisation
   latitude: z.number().min(-90).max(90).nullable().optional(),
   longitude: z.number().min(-180).max(180).nullable().optional(),
   // Paiement
@@ -148,7 +148,7 @@ export async function updateStoreSettingsAction(
       is_active: d.is_active,
       status_note: d.status_note?.trim() || null,
       business_hours: d.business_hours ?? {},
-      // ✅ Géolocalisation
+      // Géolocalisation
       latitude: d.latitude ?? null,
       longitude: d.longitude ?? null,
       geocoded_at: hasCoords ? new Date().toISOString() : null,
@@ -172,6 +172,8 @@ export async function updateStoreSettingsAction(
     return { error: 'Erreur lors de la mise à jour' }
   }
 
+  // Invalidation cache 'use cache' + pages
+  revalidateTag(`store:${store.slug}`)
   revalidatePath('/vendeur/boutique')
   revalidatePath('/boutiques')
   revalidatePath(`/boutiques/${store.slug}`)

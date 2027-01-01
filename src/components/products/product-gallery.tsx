@@ -30,6 +30,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
           src={active.url}
           alt={productName}
           fill
+          unoptimized
           sizes="(max-width: 1024px) 100vw, 50vw"
           priority
           className="object-cover"
@@ -51,6 +52,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                 src={img.url}
                 alt=""
                 fill
+                unoptimized
                 sizes="80px"
                 className="object-cover"
               />

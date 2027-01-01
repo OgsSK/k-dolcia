@@ -1,3 +1,5 @@
+// src/app/(protected)/vendeur/inscription/page.tsx
+
 import type { Metadata } from 'next'
 import { getPublicCommissionRate } from '@/lib/commission/public-rate'
 import Link from 'next/link'
@@ -38,14 +40,16 @@ export default async function SellerSignupPage() {
 
   if (!user) redirect('/connexion')
 
-  // Déjà vendeur ? → dashboard
+  // ✅ Ajout deleted_at : un vendeur downgradé (dernière boutique supprimée)
+  //    DOIT pouvoir accéder au formulaire pour redevenir vendeur.
+  //    Seul un vendeur actif (deleted_at = null) est redirigé vers le dashboard.
   const { data: seller } = await supabase
     .from('seller_profiles')
-    .select('id')
+    .select('id, deleted_at')
     .eq('user_id', user.id)
     .maybeSingle()
 
-  if (seller) redirect('/vendeur')
+  if (seller && !seller.deleted_at) redirect('/vendeur')
 
   const commissionRate: number | null = await getPublicCommissionRate()
 
@@ -79,10 +83,21 @@ export default async function SellerSignupPage() {
         </Link>
       </div>
 
+      {/* ✅ Bandeau contextuel : vendeur downgradé */}
+      {seller && seller.deleted_at && (
+        <div className="mb-6 rounded-lg border border-cream-300 bg-cream-100 p-4 text-sm text-ink-700">
+          Vous avez supprimé votre dernière boutique le{' '}
+          {new Date(seller.deleted_at).toLocaleDateString('fr-FR')}. Vous êtes
+          redevenu client. Remplissez ce formulaire pour redevenir vendeur.
+        </div>
+      )}
+
       {/* Header */}
       <header className="mb-10 max-w-2xl">
         <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-ink-900 tracking-tight">
-          Devenir vendeur sur K&apos;Dolcia
+          {seller && seller.deleted_at
+            ? 'Redevenir vendeur sur K’Dolcia'
+            : "Devenir vendeur sur K'Dolcia"}
         </h1>
         <p className="mt-3 text-base text-ink-500 leading-relaxed">
           Rejoignez la marketplace du sucré au Mali et recevez vos premières
@@ -110,7 +125,6 @@ export default async function SellerSignupPage() {
 
         {/* Colonne latérale */}
         <aside className="space-y-4 lg:sticky lg:top-24">
-          {/* Avantages */}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
@@ -146,7 +160,6 @@ export default async function SellerSignupPage() {
             </CardContent>
           </Card>
 
-          {/* Comment ça marche */}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Comment ça marche ?</CardTitle>
@@ -229,7 +242,6 @@ export default async function SellerSignupPage() {
             </CardContent>
           </Card>
 
-          {/* Aide */}
           <Card>
             <CardContent className="p-4 space-y-2 text-sm">
               <p className="flex items-center gap-1.5 font-medium text-ink-900">

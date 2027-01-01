@@ -1,3 +1,5 @@
+// src/app/(protected)/vendeur/layout.tsx
+
 import { Suspense } from 'react'
 import { io } from 'next/cache'
 import { getCurrentUser } from '@/lib/supabase/server'
@@ -30,32 +32,47 @@ function Plain({ children }: { children: React.ReactNode }) {
   )
 }
 
-// Cadre de l'espace vendeur : menu latéral (ordinateur), barre du haut + onglets du bas (mobile)
+// Cadre de l'espace vendeur
 async function SellerShell({ children }: { children: React.ReactNode }) {
   await io()
   const user = await getCurrentUser()
   if (!user) return <Plain>{children}</Plain>
 
   const admin = createAdminClient()
+  // ✅ Ajout deleted_at
   const { data: seller } = await admin
     .from('seller_profiles')
-    .select('id, status, business_name')
+    .select('id, status, business_name, deleted_at')
     .eq('user_id', user.id)
     .maybeSingle()
 
-  // Inscription / dossier en cours : pas de menu vendeur
-  if (!seller || seller.status !== 'approved') return <Plain>{children}</Plain>
+  // ✅ Pas de sidebar si non-approuvé OU downgradé
+  if (!seller || seller.status !== 'approved' || seller.deleted_at) {
+    return <Plain>{children}</Plain>
+  }
 
   const [{ count: unread }, { data: stores }] = await Promise.all([
-    admin.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('is_read', false),
+    admin
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('is_read', false),
     admin.from('stores').select('id').eq('seller_id', seller.id),
   ])
   const storeIds = (stores ?? []).map((s) => s.id)
   const { count: pending } = storeIds.length
-    ? await admin.from('orders').select('id', { count: 'exact', head: true }).in('store_id', storeIds).eq('status', 'pending_confirmation')
+    ? await admin
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .in('store_id', storeIds)
+        .eq('status', 'pending_confirmation')
     : { count: 0 }
 
-  const nav = NAV.map((i) => (i.href === '/vendeur/commandes' && pending ? { ...i, badge: pending } : i))
+  const nav = NAV.map((i) =>
+    i.href === '/vendeur/commandes' && pending
+      ? { ...i, badge: pending }
+      : i
+  )
 
   return (
     <div className="flex min-h-screen bg-cream-50">
@@ -73,7 +90,10 @@ async function SellerShell({ children }: { children: React.ReactNode }) {
             title={seller.business_name ?? 'Espace vendeur'}
             subtitle="Espace vendeur"
             notificationCount={unread ?? 0}
-            user={{ firstName: seller.business_name ?? undefined, email: user.email ?? undefined }}
+            user={{
+              firstName: seller.business_name ?? undefined,
+              email: user.email ?? undefined,
+            }}
             mobileNavItems={nav}
             mobileNavSection="Espace vendeur"
             rightSlot={<NewOrderAlarm />}
@@ -87,7 +107,11 @@ async function SellerShell({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function VendeurLayout({ children }: { children: React.ReactNode }) {
+export default function VendeurLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   return (
     <Suspense fallback={<ProtectedFallback />}>
       <SellerShell>{children}</SellerShell>

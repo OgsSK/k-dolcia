@@ -1,3 +1,5 @@
+// src/app/(protected)/vendeur/page.tsx
+
 import { PwaSetupCard } from '@/components/pwa/pwa-setup-card'
 // src/app/(protected)/vendeur/page.tsx
 
@@ -126,10 +128,15 @@ export default async function SellerDashboardPage({
 
   if (!seller) redirect('/vendeur/inscription')
 
+  // ✅ Nouveau : vendeur downgradé (dernière boutique supprimée) → inscription
+  //    pour qu'il puisse redevenir vendeur s'il le souhaite
+  if (seller.deleted_at) redirect('/vendeur/inscription')
+
   const { data: store } = await supabase
     .from('stores')
     .select('*')
     .eq('seller_id', seller.id)
+    .is('deleted_at', null)
     .maybeSingle()
 
   const isApproved = seller.status === 'approved'
@@ -138,12 +145,10 @@ export default async function SellerDashboardPage({
   const isRejected = seller.status === 'rejected'
   const isSuspended = seller.status === 'suspended'
 
-  // ✅ Statut de commission (overdue, pending, etc.)
   const commissionStatus = isApproved
     ? await getSellerCommissionStatus(seller.id)
     : null
 
-  // ===== Données dashboard si approuvé =====
   let caTotal = 0
   let caThisMonth = 0
   let commissionTotal = 0
@@ -158,12 +163,8 @@ export default async function SellerDashboardPage({
   let recentOrders: any[] = []
   let deliveredCount = 0
   let productsCount = 0
-
-  // ✅ Compteurs d'avis
   let reviewsTotal = 0
   let reviewsToReply = 0
-
-  // ✅ NOUVEAU : compteur de livreurs actifs
   let driversCount = 0
 
   if (isApproved && store) {
@@ -178,7 +179,6 @@ export default async function SellerDashboardPage({
       .eq('store_id', store.id)
     productsCount = prodCount ?? 0
 
-    // ✅ Avis : total + à répondre
     const { count: rTotal } = await supabase
       .from('reviews')
       .select('id', { count: 'exact', head: true })
@@ -194,7 +194,6 @@ export default async function SellerDashboardPage({
       .is('seller_reply', null)
     reviewsToReply = rToReply ?? 0
 
-    // ✅ NOUVEAU : livreurs actifs (activés + non suspendus)
     const { count: dCount } = await supabase
       .from('drivers')
       .select('id', { count: 'exact', head: true })
@@ -247,14 +246,12 @@ export default async function SellerDashboardPage({
       ])
     inProgressCount = ipCount ?? 0
 
-    // ✅ Commission due à la plateforme
     const bal = commissionStatus!
     balanceDue = bal.balance_due
     paidOut = bal.commission_paid
     commissionTotal = bal.commission_due
     netTotal = caTotal - bal.commission_net
 
-    // Chart 30 jours
     const { data: recent30 } = await supabase
       .from('orders')
       .select('created_at, subtotal')
@@ -276,7 +273,6 @@ export default async function SellerDashboardPage({
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([date, value]) => ({ date, value }))
 
-    // Top produits
     const { data: items } = await supabase
       .from('order_items')
       .select(
@@ -318,7 +314,6 @@ export default async function SellerDashboardPage({
     recentOrders = recent ?? []
   }
 
-  // ===== Checklist de configuration boutique =====
   const setupItems = store
     ? [
         {
@@ -446,7 +441,6 @@ export default async function SellerDashboardPage({
         </div>
       </div>
 
-      {/* ===== Statut boutique (approuvé) ===== */}
       {isApproved && store && (
         <div className="flex flex-wrap items-center gap-2">
           <Badge
@@ -470,7 +464,6 @@ export default async function SellerDashboardPage({
         </div>
       )}
 
-      {/* ===== Alerte fermeture / masquée ===== */}
       {isApproved && store && !store.is_open && (
         <Alert variant="warning">
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -518,7 +511,6 @@ export default async function SellerDashboardPage({
         </Alert>
       )}
 
-      {/* ===== Statut non approuvé ===== */}
       {!isApproved && (
         <Card>
           <CardHeader>
@@ -571,7 +563,6 @@ export default async function SellerDashboardPage({
         </Card>
       )}
 
-      {/* ===== Checklist de configuration ===== */}
       {showChecklist && (
         <Card>
           <CardHeader>
@@ -638,12 +629,10 @@ export default async function SellerDashboardPage({
 
       {isApproved && <PwaSetupCard audience="seller" hideWhenDone />}
 
-      {/* ===== État de la commission ===== */}
       {isApproved && commissionStatus && (
         <CommissionStatusBanner status={commissionStatus} showCta />
       )}
 
-      {/* ===== Alerte nouvelles commandes ===== */}
       {isApproved && pendingCount > 0 && (
         <Alert variant="warning">
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -663,7 +652,6 @@ export default async function SellerDashboardPage({
         </Alert>
       )}
 
-      {/* ===== Alerte avis en attente de réponse ===== */}
       {isApproved && reviewsToReply > 0 && (
         <Alert variant="warning">
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -683,7 +671,6 @@ export default async function SellerDashboardPage({
         </Alert>
       )}
 
-      {/* ===== KPI + Chart + Top produits ===== */}
       {isApproved && store && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -756,7 +743,6 @@ export default async function SellerDashboardPage({
             </Card>
           </div>
 
-          {/* ===== Actions rapides ===== */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Link
               href="/vendeur/commandes"
@@ -861,7 +847,6 @@ export default async function SellerDashboardPage({
               <ArrowRight className="h-4 w-4 text-ink-400 group-hover:text-ink-700" />
             </Link>
 
-            {/* ✅ NOUVEAU : Mes livreurs */}
             <Link
               href="/vendeur/livreurs"
               className="group flex items-center gap-3 p-4 rounded-xl border border-cream-300 bg-white hover:border-berry-300 hover:shadow-sm transition-all"
@@ -883,7 +868,6 @@ export default async function SellerDashboardPage({
             </Link>
           </div>
 
-          {/* ===== Dernières commandes ===== */}
           {recentOrders.length > 0 && (
             <div>
               <SectionHeader

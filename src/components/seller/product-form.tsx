@@ -39,12 +39,15 @@ interface ProductFormProps {
   initialData?: InitialData
 }
 
+// ✅ Niveau 1 : seules les 2 valeurs avec un flux réel sont sélectionnables.
+//    Les 3 valeurs mortes (on_reservation, scheduled, sold_out) restent
+//    valides dans le schéma Zod + l'enum DB, mais ne sont plus proposées
+//    au vendeur tant que le flux n'est pas implémenté.
+//    → voir Niveau 2 (on_reservation) et Niveau 3 (scheduled / sold_out).
 const AVAILABILITY_OPTIONS = [
   { value: 'available', label: 'Disponible immédiatement' },
-  { value: 'on_reservation', label: 'Sur réservation' },
-  { value: 'scheduled', label: 'À certaines dates' },
   { value: 'unavailable', label: 'Indisponible' },
-]
+] as const
 
 export function ProductForm({ categories, initialData }: ProductFormProps) {
   const router = useRouter()

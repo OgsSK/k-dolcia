@@ -1,3 +1,5 @@
+// src/lib/recently-viewed.ts
+
 export interface RecentProduct {
   slug: string
   name: string
@@ -10,8 +12,16 @@ export interface RecentProduct {
 const KEY = 'kdolcia-recent-products'
 const MAX = 12
 
+/**
+ * Retourne l'URL brute, sans wrap dans /_next/image.
+ *
+ * Pourquoi : `unoptimized: true` est global dans next.config.ts, donc
+ * l'optimisation ne sert à rien. Et `/_next/image` valide `remotePatterns`
+ * → il rejette le hostname Supabase Storage (`dnidkhxwpomezenokfww.supabase.co`)
+ * → 400/404 → onError → fallback 🍰.
+ */
 export function thumbUrl(src: string) {
-  return `/_next/image?url=${encodeURIComponent(src)}&w=256&q=75`
+  return src
 }
 
 export function readRecent(): RecentProduct[] {
@@ -26,6 +36,16 @@ export function pushRecent(item: Omit<RecentProduct, 'viewedAt'>) {
   const list = readRecent().filter((p) => p.slug !== item.slug)
   list.unshift({ ...item, viewedAt: Date.now() })
   localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)))
+}
+
+/** Purge une entrée du localStorage (appelé sur onError). */
+export function removeRecent(slug: string) {
+  try {
+    const list = readRecent().filter((p) => p.slug !== slug)
+    localStorage.setItem(KEY, JSON.stringify(list))
+  } catch {
+    /* noop */
+  }
 }
 
 export async function clearOfflineData() {

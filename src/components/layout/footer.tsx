@@ -1,7 +1,10 @@
+// src/components/layout/footer.tsx
+
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { Logo } from './logo'
 import { CopyrightYear } from './copyright-year'
+import { SellerFooterLinks } from './seller-footer-links'
 
 export function Footer() {
   return (
@@ -61,22 +64,20 @@ export function Footer() {
               Vendeurs
             </h3>
             <ul className="space-y-2 text-sm text-ink-500">
-              <li>
-                <Link
-                  href="/vendeur/inscription"
-                  className="hover:text-berry-600 transition-colors"
-                >
-                  Devenir vendeur
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/vendeur"
-                  className="hover:text-berry-600 transition-colors"
-                >
-                  Espace vendeur
-                </Link>
-              </li>
+              <Suspense
+                fallback={
+                  <li>
+                    <Link
+                      href="/vendeur/inscription"
+                      className="hover:text-berry-600 transition-colors"
+                    >
+                      Devenir vendeur
+                    </Link>
+                  </li>
+                }
+              >
+                <SellerFooterLinks />
+              </Suspense>
               <li>
                 <Link
                   href="/faq-vendeur"
@@ -175,7 +176,7 @@ export function Footer() {
               rel="noopener noreferrer"
               className="hover:text-berry-600 transition-colors underline-offset-2 hover:underline"
             >
-              Un projet Actoos
+              Actoos
             </a>
           </p>
           <p>Fait avec 🍫 à Bamako, Mali</p>

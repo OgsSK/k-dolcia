@@ -1,6 +1,8 @@
+// src/actions/products.ts
+
 'use server'
 
-import { refresh, revalidatePath } from 'next/cache'
+import { refresh, revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 
@@ -131,7 +133,22 @@ export async function createProduct(input: unknown): Promise<ProductState> {
     return { error: "Erreur lors de l'enregistrement des images" }
   }
 
+  // Récupère le slug boutique pour invalider /boutiques/[slug]
+  const { data: storeRow } = await supabase
+    .from('stores')
+    .select('slug')
+    .eq('id', store.id)
+    .maybeSingle()
+
+  // Invalidation cache 'use cache' + pages
+  revalidateTag(`product:${slug}`)
+  revalidatePath(`/produits/${slug}`)
+  if (storeRow?.slug) {
+    revalidateTag(`store:${storeRow.slug}`)
+    revalidatePath(`/boutiques/${storeRow.slug}`)
+  }
   revalidatePath('/vendeur/produits')
+  revalidatePath('/boutiques')
   revalidatePath('/')
   return { success: true, productId: product.id }
 }
@@ -148,9 +165,10 @@ export async function updateProduct(
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx
 
+  // Ajoute `slug` au select pour pouvoir invalider le tag
   const { data: existing } = await supabase
     .from('products')
-    .select('id, store_id')
+    .select('id, store_id, slug')
     .eq('id', productId)
     .maybeSingle()
 
@@ -185,10 +203,32 @@ export async function updateProduct(
     is_primary: index === 0,
   }))
 
-  await supabase.from('product_images').insert(imageInserts)
+  const { error: imgError } = await supabase
+    .from('product_images')
+    .insert(imageInserts)
 
+  if (imgError) {
+    return { error: "Erreur lors de l'enregistrement des images" }
+  }
+
+  // Récupère le slug boutique
+  const { data: storeRow } = await supabase
+    .from('stores')
+    .select('slug')
+    .eq('id', store.id)
+    .maybeSingle()
+
+  // Invalidation cache 'use cache' + pages
+  revalidateTag(`product:${existing.slug}`)
+  revalidatePath(`/produits/${existing.slug}`)
+  if (storeRow?.slug) {
+    revalidateTag(`store:${storeRow.slug}`)
+    revalidatePath(`/boutiques/${storeRow.slug}`)
+  }
   revalidatePath('/vendeur/produits')
   revalidatePath(`/vendeur/produits/${productId}`)
+  revalidatePath('/boutiques')
+  revalidatePath('/')
   return { success: true, productId }
 }
 
@@ -200,7 +240,7 @@ export async function deleteProduct(productId: string): Promise<ProductState> {
 
   const { data: existing } = await supabase
     .from('products')
-    .select('id, store_id')
+    .select('id, store_id, slug')
     .eq('id', productId)
     .maybeSingle()
 
@@ -213,6 +253,12 @@ export async function deleteProduct(productId: string): Promise<ProductState> {
     .update({ is_active: false })
     .eq('id', productId)
 
+  // Invalidation
+  if (existing.slug) {
+    revalidateTag(`product:${existing.slug}`)
+    revalidatePath(`/produits/${existing.slug}`)
+  }
   revalidatePath('/vendeur/produits')
+  revalidatePath('/')
   return { success: true }
 }

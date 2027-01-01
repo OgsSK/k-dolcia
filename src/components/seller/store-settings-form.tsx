@@ -12,6 +12,7 @@ import {
   EyeOff,
   Banknote,
   Smartphone,
+  Pause,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -78,6 +79,7 @@ interface Props {
     max_concurrent_orders: number | null
     is_open: boolean
     is_active: boolean
+    is_manually_closed: boolean
     status_note: string | null
     business_hours: BusinessHours | null
     accepts_cash_on_delivery: boolean
@@ -92,6 +94,8 @@ interface Props {
 export function StoreSettingsForm({ store, zones, bounds }: Props) {
   const [isPending, startTransition] = useTransition()
   const [state, setState] = useState<StoreSettingsState>(null)
+
+  const isPaused = Boolean(store.is_manually_closed)
 
   const [form, setForm] = useState({
     name: store.name ?? '',
@@ -148,8 +152,6 @@ export function StoreSettingsForm({ store, zones, bounds }: Props) {
         business_hours: normalizeHours(form.business_hours),
       })
       setState(res)
-      if (res && 'success' in res) {
-      }
     })
   }
 
@@ -184,6 +186,20 @@ export function StoreSettingsForm({ store, zones, bounds }: Props) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {isPaused && (
+            <Alert variant="warning">
+              <span className="inline-flex items-start gap-2">
+                <Pause className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>
+                  Votre boutique est actuellement <strong>en pause</strong> via la
+                  « Zone dangereuse ». Le statut « Accepter les commandes »
+                  ci-dessous n’a pas d’effet tant que la pause est active.
+                  Désactivez la pause pour reprendre le contrôle de ce réglage.
+                </span>
+              </span>
+            </Alert>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex items-start gap-3 rounded-lg border border-cream-300 bg-white p-3 cursor-pointer">
               <input
@@ -208,11 +224,18 @@ export function StoreSettingsForm({ store, zones, bounds }: Props) {
               </div>
             </label>
 
-            <label className="flex items-start gap-3 rounded-lg border border-cream-300 bg-white p-3 cursor-pointer">
+            <label
+              className={
+                isPaused
+                  ? 'flex items-start gap-3 rounded-lg border border-cream-300 bg-cream-50 p-3 opacity-60 cursor-not-allowed'
+                  : 'flex items-start gap-3 rounded-lg border border-cream-300 bg-white p-3 cursor-pointer'
+              }
+            >
               <input
                 type="checkbox"
                 checked={form.is_open}
                 onChange={(e) => update('is_open', e.target.checked)}
+                disabled={isPaused}
                 className="mt-1 h-4 w-4 rounded border-ink-300 text-berry-600"
               />
               <div>
@@ -220,8 +243,9 @@ export function StoreSettingsForm({ store, zones, bounds }: Props) {
                   Accepter les commandes (ouvert)
                 </p>
                 <p className="text-xs text-ink-500 mt-0.5">
-                  Décochez pour mettre la boutique en pause (congés, rupture,
-                  etc.). Elle reste visible mais marquée « Fermée ».
+                  {isPaused
+                    ? 'Désactivez la pause dans la « Zone dangereuse » pour reprendre le contrôle de ce réglage.'
+                    : 'Décochez pour fermer temporairement la boutique. Elle reste visible mais marquée « Fermée ».'}
                 </p>
               </div>
             </label>
@@ -353,18 +377,17 @@ export function StoreSettingsForm({ store, zones, bounds }: Props) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* ✅ Adresse avec autocomplete + géolocalisation */}
           <div className="space-y-3">
             <AddressAutocomplete
-  label="Adresse complète *"
-  placeholder="Ex : Hamdallaye, Rue 405, Bamako…"
-  value={form.address_text}
-  onChange={(v) => update('address_text', v)}
-  defaultLatitude={form.latitude}
-  defaultLongitude={form.longitude}
-  onSelect={applyGeo}
-  required
-/>
+              label="Adresse complète *"
+              placeholder="Ex : Hamdallaye, Rue 405, Bamako…"
+              value={form.address_text}
+              onChange={(v) => update('address_text', v)}
+              defaultLatitude={form.latitude}
+              defaultLongitude={form.longitude}
+              onSelect={applyGeo}
+              required
+            />
             <GeolocationButton
               onResolved={(res) => {
                 setForm((f) => ({

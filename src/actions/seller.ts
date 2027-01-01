@@ -1,193 +1,262 @@
-'use client'
+// src/actions/seller.ts
 
-import { useActionState, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
-import { Alert } from '@/components/ui/alert'
-import { submitSellerApplication, type SellerState } from '@/actions/seller'
+'use server'
 
-const ACTIVITY_TYPES = [
-  { value: 'particulier', label: 'Particulier (à domicile)' },
-  { value: 'patissier_independant', label: 'Pâtissier indépendant' },
-  { value: 'patisserie', label: 'Pâtisserie' },
-  { value: 'boulangerie', label: 'Boulangerie' },
-  { value: 'glacier', label: 'Glacier' },
-  { value: 'chocolatier', label: 'Chocolatier' },
-  { value: 'salon_de_the', label: 'Salon de thé' },
-  { value: 'cafe', label: 'Café' },
-  { value: 'boutique_specialisee', label: 'Boutique spécialisée' },
-  { value: 'evenementiel', label: 'Pâtisserie événementielle' },
-  { value: 'autre', label: 'Autre' },
-]
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { z } from 'zod'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
-export function SellerSignupForm() {
-  const [state, formAction, pending] = useActionState<SellerState, FormData>(
-    submitSellerApplication,
-    null
-  )
-  const [acceptTerms, setAcceptTerms] = useState(false)
+export type SellerState = { error: string } | null
 
-  return (
-    <form action={formAction} className="space-y-6">
-      {state?.error && <Alert variant="danger">{state.error}</Alert>}
+const activityTypes = [
+  'particulier',
+  'patissier_independant',
+  'patisserie',
+  'boulangerie',
+  'glacier',
+  'chocolatier',
+  'salon_de_the',
+  'cafe',
+  'boutique_specialisee',
+  'evenementiel',
+  'autre',
+] as const
 
-      {/* Section 1 : activité */}
-      <div className="space-y-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-berry-700">
-          Votre activité
-        </h3>
+const sellerSignupSchema = z.object({
+  businessName: z.string().min(2).max(100),
+  activityType: z.enum(activityTypes),
+  description: z
+    .string()
+    .min(20, 'Description trop courte (20 caractères minimum)')
+    .max(2000),
+  contactPhone: z
+    .string()
+    .regex(/^\+?[0-9\s]{8,20}$/, 'Téléphone invalide'),
+  storeName: z.string().min(2).max(100),
+  storeCity: z.string().min(2).max(100),
+  storeDistrict: z.string().min(2).max(100),
+  storeLandmark: z.string().max(200).optional(),
+  acceptTerms: z.literal('on', {
+    errorMap: () => ({ message: 'Vous devez accepter les conditions' }),
+  }),
+})
 
-        <div className="space-y-1.5">
-          <Label htmlFor="businessName">Nom commercial *</Label>
-          <Input
-            id="businessName"
-            name="businessName"
-            placeholder="Les Délices de Fatou"
-            required
-            minLength={2}
-            maxLength={100}
-          />
-        </div>
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="activityType">Type d&apos;activité *</Label>
-          <select
-            id="activityType"
-            name="activityType"
-            required
-            className="flex h-10 w-full rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-berry-500"
-          >
-            <option value="">-- Choisir --</option>
-            {ACTIVITY_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </div>
+export async function submitSellerApplication(
+  _prev: SellerState,
+  formData: FormData
+): Promise<SellerState> {
+  const parsed = sellerSignupSchema.safeParse({
+    businessName: formData.get('businessName'),
+    activityType: formData.get('activityType'),
+    description: formData.get('description'),
+    contactPhone: formData.get('contactPhone'),
+    storeName: formData.get('storeName'),
+    storeCity: formData.get('storeCity'),
+    storeDistrict: formData.get('storeDistrict'),
+    storeLandmark: formData.get('storeLandmark') || undefined,
+    acceptTerms: formData.get('acceptTerms'),
+  })
 
-        <div className="space-y-1.5">
-          <Label htmlFor="description">Description de votre activité *</Label>
-          <Textarea
-            id="description"
-            name="description"
-            placeholder="Présentez vos spécialités, votre histoire, ce qui vous distingue..."
-            required
-            minLength={20}
-            maxLength={2000}
-            rows={4}
-          />
-          <p className="text-xs text-ink-400">
-            20 caractères minimum — cette description apparaîtra sur votre boutique
-          </p>
-        </div>
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0].message }
+  }
 
-        <div className="space-y-1.5">
-          <Label htmlFor="contactPhone">Téléphone professionnel *</Label>
-          <Input
-            id="contactPhone"
-            name="contactPhone"
-            type="tel"
-            placeholder="+223 70 00 00 00"
-            required
-          />
-        </div>
-      </div>
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-      {/* Section 2 : boutique */}
-      <div className="space-y-4 pt-2 border-t border-cream-300">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-berry-700">
-          Votre boutique
-        </h3>
+  if (!user) return { error: 'Session expirée, reconnectez-vous' }
 
-        <div className="space-y-1.5">
-          <Label htmlFor="storeName">Nom de la boutique *</Label>
-          <Input
-            id="storeName"
-            name="storeName"
-            placeholder="Les Délices de Fatou"
-            required
-            minLength={2}
-            maxLength={100}
-          />
-          <p className="text-xs text-ink-400">
-            C&apos;est ce nom que verront les clients sur la marketplace
-          </p>
-        </div>
+  const admin = createAdminClient()
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="storeCity">Ville *</Label>
-            <Input
-              id="storeCity"
-              name="storeCity"
-              placeholder="Bamako"
-              required
-              minLength={2}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="storeDistrict">Quartier *</Label>
-            <Input
-              id="storeDistrict"
-              name="storeDistrict"
-              placeholder="Hamdallaye"
-              required
-              minLength={2}
-            />
-          </div>
-        </div>
+  // Chercher un seller_profile existant
+  const { data: existing } = await admin
+    .from('seller_profiles')
+    .select('id, status, deleted_at, user_id')
+    .eq('user_id', user.id)
+    .maybeSingle()
 
-        <div className="space-y-1.5">
-          <Label htmlFor="storeLandmark">Point de repère (facultatif)</Label>
-          <Input
-            id="storeLandmark"
-            name="storeLandmark"
-            placeholder="À côté de la pharmacie centrale"
-            maxLength={200}
-          />
-          <p className="text-xs text-ink-400">
-            Aide les clients à trouver votre boutique plus facilement
-          </p>
-        </div>
-      </div>
+  // Sécurité : si trouvé, doit appartenir à ce user (défense en profondeur)
+  if (existing && existing.user_id !== user.id) {
+    return { error: 'Erreur inattendue. Reconnectez-vous.' }
+  }
 
-      {/* Section 3 : acceptation */}
-      <div className="pt-2 border-t border-cream-300">
-        <label className="flex items-start gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            name="acceptTerms"
-            required
-            checked={acceptTerms}
-            onChange={(e) => setAcceptTerms(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-ink-300 accent-chocolate-600"
-          />
-          <span className="text-sm text-ink-700">
-            J&apos;accepte les{' '}
-            <a href="/cgv" className="text-berry-600 hover:underline">
-              conditions générales vendeur
-            </a>{' '}
-            et je certifie l&apos;exactitude des informations fournies. *
-          </span>
-        </label>
-      </div>
+  // ========================================================================
+  // Cas 1 : profil existant ET non supprimé → déjà vendeur
+  // ========================================================================
+  if (existing && !existing.deleted_at) {
+    return { error: 'Vous avez déjà un dossier vendeur en cours' }
+  }
 
-      <Button
-        type="submit"
-        className="w-full"
-        size="lg"
-        disabled={pending || !acceptTerms}
-      >
-        {pending ? 'Envoi en cours...' : 'Soumettre ma candidature'}
-      </Button>
+  // ========================================================================
+  // Cas 2 : profil downgradé (dernière boutique supprimée) → RÉACTIVATION
+  // ========================================================================
+  if (existing && existing.deleted_at) {
+    // 2a) Réactiver le seller_profile via admin (bypass RLS + trigger éventuel)
+    const { error: sellerError } = await admin
+      .from('seller_profiles')
+      .update({
+        business_name: parsed.data.businessName,
+        activity_type: parsed.data.activityType,
+        description: parsed.data.description,
+        contact_phone: parsed.data.contactPhone,
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+        deleted_at: null,
+      })
+      .eq('id', existing.id)
 
-      <p className="text-xs text-center text-ink-400">
-        Après validation par l&apos;équipe K&apos;Dolcia, vous pourrez ajouter
-        vos produits et recevoir vos premières commandes.
-      </p>
-    </form>
-  )
+    if (sellerError) {
+      console.error('[seller] reactivate profile failed:', sellerError)
+      return { error: 'Erreur lors de la réactivation du dossier vendeur' }
+    }
+
+    // 2b) Restaurer la boutique soft-deleted (la plus récente)
+    const { data: deletedStore } = await admin
+      .from('stores')
+      .select('id, slug')
+      .eq('seller_id', existing.id)
+      .not('deleted_at', 'is', null)
+      .order('deleted_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+
+    if (deletedStore) {
+      // Restauration via admin (guard_stores protège deleted_at / deletion_reason /
+      // moderation_status → bypass obligatoire)
+      // - deleted_at = null (redevenue active en base)
+      // - moderation_status = 'pending' (admin re-valide avant publication publique)
+      // - is_active = true (visible dès validation admin)
+      // - is_manually_closed = true (en pause par défaut, le vendeur rouvre)
+      const { error: storeError } = await admin
+        .from('stores')
+        .update({
+          name: parsed.data.storeName,
+          description: parsed.data.description,
+          phone: parsed.data.contactPhone,
+          city: parsed.data.storeCity,
+          district: parsed.data.storeDistrict,
+          landmark: parsed.data.storeLandmark ?? null,
+          deleted_at: null,
+          deletion_reason: null,
+          is_active: true,
+          is_manually_closed: true,
+          manually_closed_reason: 'Boutique restaurée, à rouvrir',
+          manually_closed_until: null,
+          moderation_status: 'pending',
+        })
+        .eq('id', deletedStore.id)
+
+      if (storeError) {
+        console.error('[seller] restore store failed:', storeError)
+        // Rollback : remettre le seller_profile en deleted_at
+        await admin
+          .from('seller_profiles')
+          .update({ deleted_at: new Date().toISOString() })
+          .eq('id', existing.id)
+        return { error: 'Erreur lors de la restauration de la boutique' }
+      }
+    } else {
+      // Pas de boutique à restaurer (cas rare) → en créer une nouvelle
+      const slug = `${slugify(parsed.data.storeName)}-${existing.id.slice(0, 6)}`
+      const { error: storeError } = await admin.from('stores').insert({
+        seller_id: existing.id,
+        name: parsed.data.storeName,
+        slug,
+        description: parsed.data.description,
+        phone: parsed.data.contactPhone,
+        city: parsed.data.storeCity,
+        district: parsed.data.storeDistrict,
+        landmark: parsed.data.storeLandmark,
+        is_active: true,
+        accepts_pickup: true,
+        moderation_status: 'pending',
+      })
+
+      if (storeError) {
+        console.error('[seller] recreate store failed:', storeError)
+        await admin
+          .from('seller_profiles')
+          .update({ deleted_at: new Date().toISOString() })
+          .eq('id', existing.id)
+        return { error: 'Erreur lors de la création de la boutique' }
+      }
+    }
+
+    // 2c) Réassigner le rôle seller
+    await admin
+      .from('user_profiles')
+      .update({ role: 'seller' })
+      .eq('id', user.id)
+
+    revalidatePath('/', 'layout')
+    redirect('/vendeur?submitted=1')
+  }
+
+  // ========================================================================
+  // Cas 3 : pas de profil vendeur → insert classique (première candidature)
+  // ========================================================================
+
+  // 1) Créer le seller_profile
+  const { data: seller, error: sellerError } = await supabase
+    .from('seller_profiles')
+    .insert({
+      user_id: user.id,
+      business_name: parsed.data.businessName,
+      activity_type: parsed.data.activityType,
+      description: parsed.data.description,
+      contact_phone: parsed.data.contactPhone,
+      status: 'submitted',
+      submitted_at: new Date().toISOString(),
+    })
+    .select('id')
+    .single()
+
+  if (sellerError || !seller) {
+    return { error: 'Erreur lors de la création du dossier vendeur' }
+  }
+
+  // 2) Créer la boutique en statut pending
+  const slug = `${slugify(parsed.data.storeName)}-${seller.id.slice(0, 6)}`
+  const { error: storeError } = await supabase.from('stores').insert({
+    seller_id: seller.id,
+    name: parsed.data.storeName,
+    slug,
+    description: parsed.data.description,
+    phone: parsed.data.contactPhone,
+    city: parsed.data.storeCity,
+    district: parsed.data.storeDistrict,
+    landmark: parsed.data.storeLandmark,
+    is_active: true,
+    accepts_pickup: true,
+    moderation_status: 'pending',
+  })
+
+  if (storeError) {
+    // Rollback manuel : supprimer le seller_profile créé
+    await supabase.from('seller_profiles').delete().eq('id', seller.id)
+    return { error: 'Erreur lors de la création de la boutique' }
+  }
+
+  // 3) Passer le rôle utilisateur à 'seller'
+  await admin
+    .from('user_profiles')
+    .update({ role: 'seller' })
+    .eq('id', user.id)
+
+  revalidatePath('/', 'layout')
+  redirect('/vendeur?submitted=1')
 }
