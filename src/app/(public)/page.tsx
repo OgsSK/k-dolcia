@@ -1,5 +1,6 @@
 // src/app/page.tsx
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { cacheLife } from 'next/cache'
@@ -29,6 +30,11 @@ import {
 import { computeStoreStatus } from '@/lib/stores/hours'
 import { RecentlyViewedRow } from '@/components/products/recently-viewed-row'
 import { getIsSeller } from '@/lib/seller/get-is-seller'
+import {
+  getHeroSettings,
+  DEFAULT_HERO_SETTINGS,
+  type HeroSettings,
+} from '@/lib/hero/get-hero-settings'
 
 export const instant = false
 
@@ -87,6 +93,96 @@ function mapStoreToCard(s: any): StoreCardData {
     is_open: !!s.is_open,
     is_open_now: openState.isOpen,
   }
+}
+
+// ===== Hero =====
+
+function HeroContent({ settings }: { settings: HeroSettings }) {
+  const hasImage = Boolean(settings.image_url)
+  const primaryLabel = settings.cta_primary_label
+  const primaryHref = settings.cta_primary_href
+
+  return (
+    <section className="border-b border-cream-300 bg-gradient-to-b from-berry-50 to-cream-50">
+      <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8 lg:py-12">
+        <div
+          className={cn(
+            hasImage
+              ? 'grid lg:grid-cols-2 gap-8 lg:gap-12 items-center'
+              : 'max-w-3xl'
+          )}
+        >
+          {/* Image (mobile : en premier ; desktop : à droite) */}
+          {hasImage && (
+            <div className="order-1 lg:order-2 relative aspect-[16/9] lg:aspect-[4/5] w-full rounded-2xl overflow-hidden bg-cream-100 shadow-sm">
+              <Image
+                src={settings.image_url!}
+                alt={settings.image_alt ?? ''}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </div>
+          )}
+
+          {/* Texte */}
+          <div className={hasImage ? 'order-2 lg:order-1' : ''}>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-berry-600 mb-4">
+              {settings.eyebrow}
+            </p>
+            <h1 className="font-semibold text-4xl sm:text-5xl lg:text-6xl text-ink-900 leading-[1.05] tracking-tight whitespace-pre-line">
+              {settings.title}
+            </h1>
+            {settings.subtitle && (
+              <p className="mt-6 text-base sm:text-lg text-ink-600 max-w-lg leading-relaxed">
+                {settings.subtitle}
+              </p>
+            )}
+
+            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
+              {primaryLabel && primaryHref && (
+                <Button asChild size="lg">
+                  <Link href={primaryHref}>
+                    {primaryLabel}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              )}
+
+              <Suspense fallback={<BecomeSellerButton />}>
+                <HeroSellerCta />
+              </Suspense>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-success-600" />
+            Vendeurs vérifiés
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Truck className="h-4 w-4 text-berry-600" />
+            Livraison ou retrait
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <StoreIcon className="h-4 w-4 text-honey-600" />
+            Paiement à la réception
+          </span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+async function Hero() {
+  const settings = await getHeroSettings()
+  return <HeroContent settings={settings} />
+}
+
+function HeroFallback() {
+  return <HeroContent settings={DEFAULT_HERO_SETTINGS} />
 }
 
 // ===== Sections async =====
@@ -412,7 +508,7 @@ function HowItWorks() {
   )
 }
 
-// ✅ getIsSeller est désormais importé depuis '@/lib/seller/get-is-seller'
+// ✅ getIsSeller est importé depuis '@/lib/seller/get-is-seller'
 //    (source unique de vérité partagée avec Footer et Hero).
 
 async function HeroSellerCta() {
@@ -493,53 +589,10 @@ async function SellerCtaBanner() {
 export default function HomePage() {
   return (
     <div>
-      {/* ===== Hero ===== */}
-      <section className="border-b border-cream-300 bg-gradient-to-b from-berry-50 to-cream-50">
-        <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8 lg:py-12">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-berry-600 mb-4">
-              La marketplace du sucré au Mali
-            </p>
-            <h1 className="font-semibold text-4xl sm:text-5xl lg:text-6xl text-ink-900 leading-[1.05] tracking-tight">
-              Le sucré,
-              <br />
-              livré près de chez vous.
-            </h1>
-            <p className="mt-6 text-base sm:text-lg text-ink-600 max-w-lg leading-relaxed">
-              Découvrez les créations des pâtissiers indépendants et
-              professionnels de Bamako. Commandez, savourez, recommencez.
-            </p>
-
-            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
-              <Button asChild size="lg">
-                <Link href="/categories">
-                  Explorer les catégories
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-
-              <Suspense fallback={<BecomeSellerButton />}>
-                <HeroSellerCta />
-              </Suspense>
-            </div>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-success-600" />
-              Vendeurs vérifiés
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Truck className="h-4 w-4 text-berry-600" />
-              Livraison ou retrait
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <StoreIcon className="h-4 w-4 text-honey-600" />
-              Paiement à la réception
-            </span>
-          </div>
-        </div>
-      </section>
+      {/* ===== Hero (async, lit hero_settings, fallback hero par défaut) ===== */}
+      <Suspense fallback={<HeroFallback />}>
+        <Hero />
+      </Suspense>
 
       {/* ===== Catégories ===== */}
       <section className="mx-auto max-w-7xl px-4 pt-10 lg:px-8">

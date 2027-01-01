@@ -570,6 +570,55 @@ export type Database = {
           },
         ]
       }
+      hero_settings: {
+        Row: {
+          cta_primary_href: string | null
+          cta_primary_label: string | null
+          cta_secondary_href: string | null
+          cta_secondary_label: string | null
+          eyebrow: string | null
+          id: number
+          image_alt: string | null
+          image_url: string | null
+          is_active: boolean | null
+          subtitle: string | null
+          title: string
+          updated_at: string | null
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cta_primary_href?: string | null
+          cta_primary_label?: string | null
+          cta_secondary_href?: string | null
+          cta_secondary_label?: string | null
+          eyebrow?: string | null
+          id?: number
+          image_alt?: string | null
+          image_url?: string | null
+          is_active?: boolean | null
+          subtitle?: string | null
+          title: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          cta_primary_href?: string | null
+          cta_primary_label?: string | null
+          cta_secondary_href?: string | null
+          cta_secondary_label?: string | null
+          eyebrow?: string | null
+          id?: number
+          image_alt?: string | null
+          image_url?: string | null
+          is_active?: boolean | null
+          subtitle?: string | null
+          title?: string
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       incidents: {
         Row: {
           created_at: string | null
@@ -2170,6 +2219,7 @@ export type Database = {
           contact_email: string | null
           contact_phone: string | null
           created_at: string | null
+          deleted_at: string | null
           description: string | null
           id: string
           legal_info: Json | null
@@ -2201,6 +2251,7 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string | null
+          deleted_at?: string | null
           description?: string | null
           id?: string
           legal_info?: Json | null
@@ -2231,6 +2282,7 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string | null
+          deleted_at?: string | null
           description?: string | null
           id?: string
           legal_info?: Json | null

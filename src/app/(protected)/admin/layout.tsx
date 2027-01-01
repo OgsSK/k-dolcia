@@ -152,6 +152,7 @@ function buildNav({
     { href: '/admin/categories', label: 'Catégories', icon: 'tag' },
     { href: '/admin/push', label: 'Notifications push', icon: 'megaphone' },
     { href: '/admin/parametres', label: 'Paramètres', icon: 'settings' },
+    { href: '/admin/apparence', label: 'Apparence', icon: 'settings' },
   ]
 }
 
