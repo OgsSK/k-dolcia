@@ -102,32 +102,12 @@ function HeroContent({ settings }: { settings: HeroSettings }) {
   const primaryLabel = settings.cta_primary_label
   const primaryHref = settings.cta_primary_href
 
-  return (
-    <section className="border-b border-cream-300 bg-gradient-to-b from-berry-50 to-cream-50">
-      <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8 lg:py-12">
-        <div
-          className={cn(
-            hasImage
-              ? 'grid lg:grid-cols-2 gap-8 lg:gap-12 items-center'
-              : 'max-w-3xl'
-          )}
-        >
-          {/* Image (mobile : en premier ; desktop : à droite) */}
-          {hasImage && (
-            <div className="order-1 lg:order-2 relative aspect-[16/9] lg:aspect-[4/5] w-full rounded-2xl overflow-hidden bg-cream-100 shadow-sm">
-              <Image
-                src={settings.image_url!}
-                alt={settings.image_alt ?? ''}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
-          )}
-
-          {/* Texte */}
-          <div className={hasImage ? 'order-2 lg:order-1' : ''}>
+  // ===== Sans image : texte seul (fallback / toggle off) =====
+  if (!hasImage) {
+    return (
+      <section className="border-b border-cream-300 bg-gradient-to-b from-berry-50 to-cream-50">
+        <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8 lg:py-12">
+          <div className="max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-berry-600 mb-4">
               {settings.eyebrow}
             </p>
@@ -139,7 +119,6 @@ function HeroContent({ settings }: { settings: HeroSettings }) {
                 {settings.subtitle}
               </p>
             )}
-
             <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
               {primaryLabel && primaryHref && (
                 <Button asChild size="lg">
@@ -149,27 +128,158 @@ function HeroContent({ settings }: { settings: HeroSettings }) {
                   </Link>
                 </Button>
               )}
-
               <Suspense fallback={<BecomeSellerButton />}>
                 <HeroSellerCta />
               </Suspense>
             </div>
           </div>
+          <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-success-600" />
+              Vendeurs vérifiés
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Truck className="h-4 w-4 text-berry-600" />
+              Livraison ou retrait
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <StoreIcon className="h-4 w-4 text-honey-600" />
+              Paiement à la réception
+            </span>
+          </div>
         </div>
+      </section>
+    )
+  }
 
-        <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-success-600" />
-            Vendeurs vérifiés
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Truck className="h-4 w-4 text-berry-600" />
-            Livraison ou retrait
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <StoreIcon className="h-4 w-4 text-honey-600" />
-            Paiement à la réception
-          </span>
+  // ===== Avec image : mobile = overlay full-bleed ; desktop = 2 colonnes =====
+  return (
+    <section className="border-b border-cream-300">
+      {/* ---------- Mobile : image full-bleed + overlay ---------- */}
+      <div className="relative lg:hidden">
+        <Image
+          src={settings.image_url!}
+          alt={settings.image_alt ?? ''}
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
+        />
+        {/* Gradient du bas pour la lisibilité du texte */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
+
+        <div className="relative z-10 flex min-h-[560px] flex-col justify-end p-5 pb-20">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/90 mb-2">
+            {settings.eyebrow}
+          </p>
+          <h1 className="font-semibold text-[28px] leading-[1.15] text-white tracking-tight whitespace-pre-line drop-shadow-sm">
+            {settings.title}
+          </h1>
+          {settings.subtitle && (
+            <p className="mt-3 text-[13px] text-white/90 leading-relaxed line-clamp-3 drop-shadow-sm">
+              {settings.subtitle}
+            </p>
+          )}
+
+          {/* ✅ Boutons compacts, alignés à gauche */}
+          <div className="mt-4 flex flex-col items-start gap-2">
+            {primaryLabel && primaryHref && (
+              <Button asChild size="md">
+                <Link href={primaryHref}>
+                  {primaryLabel}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            )}
+            <Suspense
+              fallback={
+                <BecomeSellerButton
+                  className="border-white/40 bg-white/10 text-white hover:bg-white/20"
+                  size="md"
+                />
+              }
+            >
+              <HeroSellerCta
+                className="border-white/40 bg-white/10 text-white hover:bg-white/20"
+                size="md"
+              />
+            </Suspense>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-white/20 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-white/85">
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck className="h-3 w-3" />
+              Vendeurs vérifiés
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Truck className="h-3 w-3" />
+              Livraison ou retrait
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <StoreIcon className="h-3 w-3" />
+              Paiement à la réception
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* ---------- Desktop : 2 colonnes classique ---------- */}
+      <div className="hidden lg:block bg-gradient-to-b from-berry-50 to-cream-50">
+        <div className="mx-auto max-w-7xl px-8 py-12">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-berry-600 mb-4">
+                {settings.eyebrow}
+              </p>
+              <h1 className="font-semibold text-5xl lg:text-6xl text-ink-900 leading-[1.05] tracking-tight whitespace-pre-line">
+                {settings.title}
+              </h1>
+              {settings.subtitle && (
+                <p className="mt-6 text-lg text-ink-600 max-w-lg leading-relaxed">
+                  {settings.subtitle}
+                </p>
+              )}
+              <div className="mt-8 flex flex-wrap gap-3">
+                {primaryLabel && primaryHref && (
+                  <Button asChild size="lg">
+                    <Link href={primaryHref}>
+                      {primaryLabel}
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                )}
+                <Suspense fallback={<BecomeSellerButton />}>
+                  <HeroSellerCta />
+                </Suspense>
+              </div>
+            </div>
+
+            <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-cream-100 shadow-sm">
+              <Image
+                src={settings.image_url!}
+                alt={settings.image_alt ?? ''}
+                fill
+                priority
+                sizes="50vw"
+                className="object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-success-600" />
+              Vendeurs vérifiés
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Truck className="h-4 w-4 text-berry-600" />
+              Livraison ou retrait
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <StoreIcon className="h-4 w-4 text-honey-600" />
+              Paiement à la réception
+            </span>
+          </div>
         </div>
       </div>
     </section>
@@ -511,20 +621,32 @@ function HowItWorks() {
 // ✅ getIsSeller est importé depuis '@/lib/seller/get-is-seller'
 //    (source unique de vérité partagée avec Footer et Hero).
 
-async function HeroSellerCta() {
+async function HeroSellerCta({
+  className,
+  size = 'lg',
+}: {
+  className?: string
+  size?: 'sm' | 'md' | 'lg'
+} = {}) {
   const isSeller = await getIsSeller()
   return isSeller ? (
-    <Button asChild size="lg" variant="outline">
+    <Button asChild size={size} variant="outline" className={className}>
       <Link href="/vendeur">Mon espace vendeur</Link>
     </Button>
   ) : (
-    <BecomeSellerButton />
+    <BecomeSellerButton className={className} size={size} />
   )
 }
 
-function BecomeSellerButton() {
+function BecomeSellerButton({
+  className,
+  size = 'lg',
+}: {
+  className?: string
+  size?: 'sm' | 'md' | 'lg'
+} = {}) {
   return (
-    <Button asChild size="lg" variant="outline">
+    <Button asChild size={size} variant="outline" className={className}>
       <Link href="/vendeur/inscription">Devenir vendeur</Link>
     </Button>
   )
