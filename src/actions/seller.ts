@@ -53,6 +53,104 @@ function slugify(text: string): string {
     .slice(0, 60)
 }
 
+// ========================================================================
+// Helper : créer / mettre à jour / restaurer la boutique liée à la candidature
+// ========================================================================
+async function ensureStoreForApplication(
+  admin: ReturnType<typeof createAdminClient>,
+  sellerId: string,
+  data: {
+    storeName: string
+    description: string
+    phone: string
+    city: string
+    district: string
+    landmark?: string
+  }
+): Promise<{ error: string } | { storeId: string }> {
+  const commonFields = {
+    name: data.storeName,
+    description: data.description,
+    phone: data.phone,
+    city: data.city,
+    district: data.district,
+    landmark: data.landmark ?? null,
+    is_active: true,
+    moderation_status: 'pending' as const,
+  }
+
+  // 1) Boutique active existante ? (cas re-application sur profil rejected/draft)
+  const { data: activeStore } = await admin
+    .from('stores')
+    .select('id')
+    .eq('seller_id', sellerId)
+    .is('deleted_at', null)
+    .maybeSingle()
+
+  if (activeStore) {
+    const { error } = await admin
+      .from('stores')
+      .update(commonFields)
+      .eq('id', activeStore.id)
+    if (error) {
+      console.error('[seller] update store failed:', error)
+      return { error: 'Erreur lors de la mise à jour de la boutique' }
+    }
+    return { storeId: activeStore.id }
+  }
+
+  // 2) Boutique soft-deleted à restaurer ? (cas réactivation après suppression)
+  const { data: deletedStore } = await admin
+    .from('stores')
+    .select('id')
+    .eq('seller_id', sellerId)
+    .not('deleted_at', 'is', null)
+    .order('deleted_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (deletedStore) {
+    const { error } = await admin
+      .from('stores')
+      .update({
+        ...commonFields,
+        deleted_at: null,
+        deletion_reason: null,
+        is_manually_closed: true,
+        manually_closed_reason: 'Boutique restaurée, à rouvrir',
+        manually_closed_until: null,
+      })
+      .eq('id', deletedStore.id)
+    if (error) {
+      console.error('[seller] restore store failed:', error)
+      return { error: 'Erreur lors de la restauration de la boutique' }
+    }
+    return { storeId: deletedStore.id }
+  }
+
+  // 3) Aucune boutique → en créer une nouvelle
+  const slug = `${slugify(data.storeName)}-${sellerId.slice(0, 6)}`
+  const { data: newStore, error } = await admin
+    .from('stores')
+    .insert({
+      seller_id: sellerId,
+      slug,
+      ...commonFields,
+      accepts_pickup: true,
+    })
+    .select('id')
+    .single()
+
+  if (error || !newStore) {
+    console.error('[seller] create store failed:', error)
+    return { error: 'Erreur lors de la création de la boutique' }
+  }
+  return { storeId: newStore.id }
+}
+
+// ========================================================================
+// Server action principale
+// ========================================================================
 export async function submitSellerApplication(
   _prev: SellerState,
   formData: FormData
@@ -82,30 +180,101 @@ export async function submitSellerApplication(
 
   const admin = createAdminClient()
 
-  // Chercher un seller_profile existant
   const { data: existing } = await admin
     .from('seller_profiles')
-    .select('id, status, deleted_at, user_id')
+    .select('id, status, deleted_at, user_id, rejected_reason')
     .eq('user_id', user.id)
     .maybeSingle()
 
-  // Sécurité : si trouvé, doit appartenir à ce user (défense en profondeur)
+  // Sécurité : si trouvé, doit appartenir à ce user
   if (existing && existing.user_id !== user.id) {
     return { error: 'Erreur inattendue. Reconnectez-vous.' }
   }
 
   // ========================================================================
-  // Cas 1 : profil existant ET non supprimé → déjà vendeur
+  // Cas 1 : profil existant ET non supprimé
   // ========================================================================
   if (existing && !existing.deleted_at) {
-    return { error: 'Vous avez déjà un dossier vendeur en cours' }
+    // 1a) Déjà vendeur approuvé
+    if (existing.status === 'approved') {
+      return { error: 'Vous êtes déjà vendeur' }
+    }
+
+    // 1b) Candidature en cours d'examen
+    if (
+      existing.status === 'submitted' ||
+      existing.status === 'under_review' ||
+      existing.status === 'info_requested'
+    ) {
+      return {
+        error:
+          "Votre candidature est en cours d'examen. Vous recevrez une notification dès qu'une décision sera prise.",
+      }
+    }
+
+    // 1c) Compte suspendu ou désactivé (action admin requise)
+    if (existing.status === 'suspended' || existing.status === 'disabled') {
+      return {
+        error:
+          'Votre compte vendeur est suspendu. Contactez notre équipe pour plus d’informations.',
+      }
+    }
+
+    // 1d) Refusé ou brouillon → NOUVELLE CANDIDATURE
+    const previousRejectedReason = existing.rejected_reason
+
+    const { error: sellerError } = await admin
+      .from('seller_profiles')
+      .update({
+        business_name: parsed.data.businessName,
+        activity_type: parsed.data.activityType,
+        description: parsed.data.description,
+        contact_phone: parsed.data.contactPhone,
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+        rejected_reason: null,
+      })
+      .eq('id', existing.id)
+
+    if (sellerError) {
+      console.error('[seller] reapplication update failed:', sellerError)
+      return { error: 'Erreur lors de la réactivation de votre dossier' }
+    }
+
+    const storeResult = await ensureStoreForApplication(admin, existing.id, {
+      storeName: parsed.data.storeName,
+      description: parsed.data.description,
+      phone: parsed.data.contactPhone,
+      city: parsed.data.storeCity,
+      district: parsed.data.storeDistrict,
+      landmark: parsed.data.storeLandmark,
+    })
+
+    if ('error' in storeResult) {
+      // Rollback : remettre le statut rejected avec l'ancien motif
+      await admin
+        .from('seller_profiles')
+        .update({
+          status: 'rejected',
+          rejected_reason: previousRejectedReason,
+        })
+        .eq('id', existing.id)
+      return { error: storeResult.error }
+    }
+
+    await admin
+      .from('user_profiles')
+      .update({ role: 'seller' })
+      .eq('id', user.id)
+
+    revalidatePath('/', 'layout')
+    redirect('/vendeur?submitted=1')
   }
 
   // ========================================================================
   // Cas 2 : profil downgradé (dernière boutique supprimée) → RÉACTIVATION
   // ========================================================================
   if (existing && existing.deleted_at) {
-    // 2a) Réactiver le seller_profile via admin (bypass RLS + trigger éventuel)
     const { error: sellerError } = await admin
       .from('seller_profiles')
       .update({
@@ -124,79 +293,24 @@ export async function submitSellerApplication(
       return { error: 'Erreur lors de la réactivation du dossier vendeur' }
     }
 
-    // 2b) Restaurer la boutique soft-deleted (la plus récente)
-    const { data: deletedStore } = await admin
-      .from('stores')
-      .select('id, slug')
-      .eq('seller_id', existing.id)
-      .not('deleted_at', 'is', null)
-      .order('deleted_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
+    const storeResult = await ensureStoreForApplication(admin, existing.id, {
+      storeName: parsed.data.storeName,
+      description: parsed.data.description,
+      phone: parsed.data.contactPhone,
+      city: parsed.data.storeCity,
+      district: parsed.data.storeDistrict,
+      landmark: parsed.data.storeLandmark,
+    })
 
-    if (deletedStore) {
-      // Restauration via admin (guard_stores protège deleted_at / deletion_reason /
-      // moderation_status → bypass obligatoire)
-      // - deleted_at = null (redevenue active en base)
-      // - moderation_status = 'pending' (admin re-valide avant publication publique)
-      // - is_active = true (visible dès validation admin)
-      // - is_manually_closed = true (en pause par défaut, le vendeur rouvre)
-      const { error: storeError } = await admin
-        .from('stores')
-        .update({
-          name: parsed.data.storeName,
-          description: parsed.data.description,
-          phone: parsed.data.contactPhone,
-          city: parsed.data.storeCity,
-          district: parsed.data.storeDistrict,
-          landmark: parsed.data.storeLandmark ?? null,
-          deleted_at: null,
-          deletion_reason: null,
-          is_active: true,
-          is_manually_closed: true,
-          manually_closed_reason: 'Boutique restaurée, à rouvrir',
-          manually_closed_until: null,
-          moderation_status: 'pending',
-        })
-        .eq('id', deletedStore.id)
-
-      if (storeError) {
-        console.error('[seller] restore store failed:', storeError)
-        // Rollback : remettre le seller_profile en deleted_at
-        await admin
-          .from('seller_profiles')
-          .update({ deleted_at: new Date().toISOString() })
-          .eq('id', existing.id)
-        return { error: 'Erreur lors de la restauration de la boutique' }
-      }
-    } else {
-      // Pas de boutique à restaurer (cas rare) → en créer une nouvelle
-      const slug = `${slugify(parsed.data.storeName)}-${existing.id.slice(0, 6)}`
-      const { error: storeError } = await admin.from('stores').insert({
-        seller_id: existing.id,
-        name: parsed.data.storeName,
-        slug,
-        description: parsed.data.description,
-        phone: parsed.data.contactPhone,
-        city: parsed.data.storeCity,
-        district: parsed.data.storeDistrict,
-        landmark: parsed.data.storeLandmark,
-        is_active: true,
-        accepts_pickup: true,
-        moderation_status: 'pending',
-      })
-
-      if (storeError) {
-        console.error('[seller] recreate store failed:', storeError)
-        await admin
-          .from('seller_profiles')
-          .update({ deleted_at: new Date().toISOString() })
-          .eq('id', existing.id)
-        return { error: 'Erreur lors de la création de la boutique' }
-      }
+    if ('error' in storeResult) {
+      // Rollback : remettre deleted_at
+      await admin
+        .from('seller_profiles')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', existing.id)
+      return { error: storeResult.error }
     }
 
-    // 2c) Réassigner le rôle seller
     await admin
       .from('user_profiles')
       .update({ role: 'seller' })
@@ -207,10 +321,8 @@ export async function submitSellerApplication(
   }
 
   // ========================================================================
-  // Cas 3 : pas de profil vendeur → insert classique (première candidature)
+  // Cas 3 : pas de profil vendeur → première candidature
   // ========================================================================
-
-  // 1) Créer le seller_profile
   const { data: seller, error: sellerError } = await supabase
     .from('seller_profiles')
     .insert({
@@ -229,29 +341,21 @@ export async function submitSellerApplication(
     return { error: 'Erreur lors de la création du dossier vendeur' }
   }
 
-  // 2) Créer la boutique en statut pending
-  const slug = `${slugify(parsed.data.storeName)}-${seller.id.slice(0, 6)}`
-  const { error: storeError } = await supabase.from('stores').insert({
-    seller_id: seller.id,
-    name: parsed.data.storeName,
-    slug,
+  const storeResult = await ensureStoreForApplication(admin, seller.id, {
+    storeName: parsed.data.storeName,
     description: parsed.data.description,
     phone: parsed.data.contactPhone,
     city: parsed.data.storeCity,
     district: parsed.data.storeDistrict,
     landmark: parsed.data.storeLandmark,
-    is_active: true,
-    accepts_pickup: true,
-    moderation_status: 'pending',
   })
 
-  if (storeError) {
-    // Rollback manuel : supprimer le seller_profile créé
+  if ('error' in storeResult) {
+    // Rollback : supprimer le seller_profile créé
     await supabase.from('seller_profiles').delete().eq('id', seller.id)
-    return { error: 'Erreur lors de la création de la boutique' }
+    return { error: storeResult.error }
   }
 
-  // 3) Passer le rôle utilisateur à 'seller'
   await admin
     .from('user_profiles')
     .update({ role: 'seller' })

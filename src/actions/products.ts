@@ -4,7 +4,7 @@
 
 import { refresh, revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
-import { createClient } from '@/lib/supabase/server'
+import { getSellerStore } from '@/lib/seller/get-seller-store'
 
 export type ProductState =
   | { error: string }
@@ -52,34 +52,18 @@ function slugify(text: string): string {
     .slice(0, 60)
 }
 
-async function getSellerStore() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { error: 'Non authentifié' } as const
-
-  const { data: seller } = await supabase
-    .from('seller_profiles')
-    .select('id, status')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!seller) return { error: 'Profil vendeur introuvable' } as const
-  if (seller.status !== 'approved')
-    return { error: 'Compte vendeur non approuvé' } as const
-
-  const { data: store } = await supabase
-    .from('stores')
-    .select('id, moderation_status')
-    .eq('seller_id', seller.id)
-    .maybeSingle()
-
-  if (!store) return { error: 'Boutique introuvable' } as const
-  if (store.moderation_status !== 'approved')
+/**
+ * Wrapper local : `getSellerStore()` + vérification `moderation_status === 'approved'`.
+ * (Le helper partagé ne fait pas ce check car les autres actions — drivers,
+ * store — n'en ont pas besoin.)
+ */
+async function getSellerStoreApproved() {
+  const ctx = await getSellerStore()
+  if ('error' in ctx) return ctx
+  if (ctx.store.moderation_status !== 'approved') {
     return { error: 'Boutique non approuvée' } as const
-
-  return { supabase, user, seller, store } as const
+  }
+  return ctx
 }
 
 export async function createProduct(input: unknown): Promise<ProductState> {
@@ -87,7 +71,7 @@ export async function createProduct(input: unknown): Promise<ProductState> {
   const parsed = productSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const ctx = await getSellerStore()
+  const ctx = await getSellerStoreApproved()
   if ('error' in ctx) return { error: ctx.error }
 
   const { supabase, store } = ctx
@@ -161,7 +145,7 @@ export async function updateProduct(
   const parsed = productSchema.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const ctx = await getSellerStore()
+  const ctx = await getSellerStoreApproved()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx
 
@@ -234,7 +218,7 @@ export async function updateProduct(
 
 export async function deleteProduct(productId: string): Promise<ProductState> {
   refresh()
-  const ctx = await getSellerStore()
+  const ctx = await getSellerStoreApproved()
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx
 

@@ -4,34 +4,10 @@
 
 import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getSellerStore } from '@/lib/seller/get-seller-store'
 
 export type AssignActionState = { error: string } | { success: true } | null
-
-async function getSellerStore() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { error: 'Non authentifié' } as const
-
-  const { data: sp } = await supabase
-    .from('seller_profiles')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-  if (!sp) return { error: 'Profil vendeur introuvable' } as const
-
-  const { data: store } = await supabase
-    .from('stores')
-    .select('id, auto_assign_drivers')
-    .eq('seller_id', sp.id)
-    .maybeSingle()
-  if (!store) return { error: 'Boutique introuvable' } as const
-
-  return { supabase, user, store } as const
-}
 
 const assignSchema = z.object({
   orderId: z.string().uuid(),
@@ -140,7 +116,7 @@ export async function toggleAutoAssignDriversAction(
 }
 
 // ============================================================
-// ⭐ Livreur phare (assigné en priorité par l'auto-assignation)
+// ⭐ Livreur phare
 // ============================================================
 export async function setPrimaryDriverAction(
   input: unknown
@@ -167,7 +143,6 @@ export async function setPrimaryDriverAction(
   if (!driver) return { error: 'Livreur introuvable' }
 
   if (parsed.data.makePrimary) {
-    // Retire le statut de phare aux autres livreurs de la boutique
     const { error: resetErr } = await supabase
       .from('drivers')
       .update({ is_primary: false })

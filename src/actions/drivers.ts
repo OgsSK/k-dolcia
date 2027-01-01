@@ -13,40 +13,13 @@ import {
   INVITATION_TTL_DAYS,
 } from '@/lib/drivers/invitation'
 import { sendRawEmail } from '@/lib/email/raw'
+import { getSellerStore } from '@/lib/seller/get-seller-store'
 
 export type DriverActionState =
   | { error: string }
   | { success: true }
   | { success: true; invitation_url?: string }
   | null
-
-// ============================================================
-// HELPERS
-// ============================================================
-
-async function getSellerStore() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { error: 'Non authentifié' } as const
-
-  const { data: sp } = await supabase
-    .from('seller_profiles')
-    .select('id')
-    .eq('user_id', user.id)
-    .maybeSingle()
-  if (!sp) return { error: 'Profil vendeur introuvable' } as const
-
-  const { data: store } = await supabase
-    .from('stores')
-    .select('id, name')
-    .eq('seller_id', sp.id)
-    .maybeSingle()
-  if (!store) return { error: 'Boutique introuvable' } as const
-
-  return { supabase, user, store } as const
-}
 
 async function sendInvitationEmail(params: {
   to: string
@@ -100,7 +73,6 @@ export async function inviteDriverAction(
   const token = generateInviteToken()
   const expiresAt = buildInviteExpiry()
 
-  // Existe déjà (même email, même boutique) ?
   const { data: existing } = await supabase
     .from('drivers')
     .select('id, is_active, invite_token, invite_expires_at, full_name, phone')
@@ -115,7 +87,6 @@ export async function inviteDriverAction(
   let driverId: string
 
   if (existing) {
-    // Invitation en attente ou expirée → on régénère le token
     const { error } = await supabase
       .from('drivers')
       .update({
@@ -160,14 +131,11 @@ export async function inviteDriverAction(
     inviteToken: token,
   })
 
-  // URL absolue du lien d'activation, pour fallback copier-coller (WhatsApp)
   const inviteUrl = buildInvitationUrl(token)
 
   revalidatePath('/vendeur/livreurs')
 
   if ('error' in emailRes) {
-    // Email KO mais le driver est créé → on renvoie l'URL pour que le vendeur
-    // puisse la copier manuellement (fallback WhatsApp)
     return {
       success: true,
       invitation_url: inviteUrl,
@@ -312,7 +280,6 @@ export async function deleteDriverAction(
 
   if (!driver) return { error: 'Livreur introuvable' }
   if (!driver.is_active) {
-    // Invitation en attente → suppression directe OK
     const { error } = await supabase
       .from('drivers')
       .delete()
@@ -322,7 +289,6 @@ export async function deleteDriverAction(
     return { success: true }
   }
 
-  // Livreur actif : on bloque s'il a des commandes en cours
   const { count } = await supabase
     .from('orders')
     .select('id', { count: 'exact', head: true })
@@ -384,7 +350,6 @@ export async function acceptDriverInvitationAction(
     }
   }
 
-  // Créer l'utilisateur auth (email déjà confirmé, on a vérifié le token)
   const { data: created, error: createErr } = await admin.auth.admin.createUser({
     email: driver.email,
     password: parsed.data.password,
@@ -403,7 +368,6 @@ export async function acceptDriverInvitationAction(
     return { error: 'Erreur lors de la création du compte.' }
   }
 
-  // Lier le driver à l'utilisateur + activer
   const { error: linkErr } = await admin
     .from('drivers')
     .update({
@@ -420,7 +384,6 @@ export async function acceptDriverInvitationAction(
     return { error: 'Erreur lors de l’activation du compte.' }
   }
 
-  // Connexion automatique
   const supabase = await createClient()
   await supabase.auth.signInWithPassword({
     email: driver.email,

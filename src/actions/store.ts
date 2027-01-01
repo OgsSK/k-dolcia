@@ -1,41 +1,15 @@
+// src/actions/store.ts
+
 'use server'
 
 import { refresh, revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { createClient } from '@/lib/supabase/server'
+import { getSellerStore } from '@/lib/seller/get-seller-store'
 
 export type StoreActionState =
   | { error: string }
   | { success: true }
   | null
-
-async function getSellerStore() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return { error: 'Non authentifié' } as const
-
-  const { data: seller } = await supabase
-    .from('seller_profiles')
-    .select('id, status')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  if (!seller || seller.status !== 'approved') {
-    return { error: 'Compte vendeur non approuvé' } as const
-  }
-
-  const { data: store } = await supabase
-    .from('stores')
-    .select('*')
-    .eq('seller_id', seller.id)
-    .maybeSingle()
-
-  if (!store) return { error: 'Boutique introuvable' } as const
-
-  return { supabase, user, seller, store } as const
-}
 
 function revalidateStorePaths() {
   revalidatePath('/vendeur/boutique')
@@ -179,7 +153,6 @@ export async function updateStoreHoursAction(
   if ('error' in ctx) return { error: ctx.error }
   const { supabase, store } = ctx
 
-  // Valider que si non fermé, on a bien une heure ouverture + fermeture
   for (const h of parsed.data) {
     if (!h.is_closed && (!h.open_time || !h.close_time)) {
       return {

@@ -1,7 +1,6 @@
 // src/app/(protected)/vendeur/page.tsx
 
 import { PwaSetupCard } from '@/components/pwa/pwa-setup-card'
-// src/app/(protected)/vendeur/page.tsx
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -128,9 +127,18 @@ export default async function SellerDashboardPage({
 
   if (!seller) redirect('/vendeur/inscription')
 
-  // ✅ Nouveau : vendeur downgradé (dernière boutique supprimée) → inscription
-  //    pour qu'il puisse redevenir vendeur s'il le souhaite
-  if (seller.deleted_at) redirect('/vendeur/inscription')
+  // ✅ Vendeur downgradé (dernière boutique supprimée), OU candidature
+  //    refusée / brouillon → formulaire d'inscription (ré-application).
+  //    Un compte `rejected` ne doit PAS rester bloqué sur l'écran
+  //    « Statut de votre compte » sans CTA : on l'envoie directement
+  //    sur le formulaire où il voit le motif et peut re-postuler.
+  if (
+    seller.deleted_at ||
+    seller.status === 'rejected' ||
+    seller.status === 'draft'
+  ) {
+    redirect('/vendeur/inscription')
+  }
 
   const { data: store } = await supabase
     .from('stores')

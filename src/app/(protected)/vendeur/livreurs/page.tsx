@@ -40,6 +40,7 @@ export default async function SellerDriversPage() {
     .from('stores')
     .select('id, name, auto_assign_drivers')
     .eq('seller_id', sp.id)
+    .is('deleted_at', null) // ✅ filtre les boutiques soft-deleted
     .maybeSingle()
   if (!store) redirect('/')
 
@@ -88,21 +89,21 @@ export default async function SellerDriversPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-  <div className="flex items-center justify-between gap-3 flex-wrap">
-    <AutoAssignToggle enabled={Boolean(store.auto_assign_drivers)} />
-    <p className="text-xs text-ink-500 max-w-md">
-      {store.auto_assign_drivers
-        ? primaryDriver
-          ? `Toutes les commandes en livraison seront assignées à votre livreur phare (${primaryDriver.full_name || primaryDriver.email}).`
-          : activeCount === 1
-          ? 'Une commande en livraison est automatiquement assignée à votre unique livreur actif.'
-          : activeCount === 0
-          ? 'Aucun livreur actif : aucune assignation automatique possible.'
-          : 'Plusieurs livreurs actifs : vous devez choisir le livreur phare ou assigner manuellement.'
-        : 'Auto-assignation désactivée : vous assignez chaque commande manuellement.'}
-    </p>
-  </div>
-</CardContent>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <AutoAssignToggle enabled={Boolean(store.auto_assign_drivers)} />
+            <p className="text-xs text-ink-500 max-w-md">
+              {store.auto_assign_drivers
+                ? primaryDriver
+                  ? `Toutes les commandes en livraison seront assignées à votre livreur phare (${primaryDriver.full_name || primaryDriver.email}).`
+                  : activeCount === 1
+                  ? 'Une commande en livraison est automatiquement assignée à votre unique livreur actif.'
+                  : activeCount === 0
+                  ? 'Aucun livreur actif : aucune assignation automatique possible.'
+                  : 'Plusieurs livreurs actifs : vous devez choisir le livreur phare ou assigner manuellement.'
+                : 'Auto-assignation désactivée : vous assignez chaque commande manuellement.'}
+            </p>
+          </div>
+        </CardContent>
       </Card>
 
       <Card>

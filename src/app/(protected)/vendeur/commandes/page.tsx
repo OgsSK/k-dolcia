@@ -64,6 +64,7 @@ export default async function SellerOrdersPage({
     .from('stores')
     .select('id')
     .eq('seller_id', seller.id)
+    .is('deleted_at', null) // ✅ filtre les boutiques soft-deleted
     .maybeSingle()
 
   if (!store) redirect('/vendeur')
