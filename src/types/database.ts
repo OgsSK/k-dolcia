@@ -572,6 +572,7 @@ export type Database = {
       }
       hero_settings: {
         Row: {
+          autoplay_enabled: boolean
           cta_primary_href: string | null
           cta_primary_label: string | null
           cta_secondary_href: string | null
@@ -583,11 +584,13 @@ export type Database = {
           is_active: boolean | null
           subtitle: string | null
           title: string
+          transition_ms: number
           updated_at: string | null
           updated_by: string | null
         }
         ComputedFields: never
         Insert: {
+          autoplay_enabled?: boolean
           cta_primary_href?: string | null
           cta_primary_label?: string | null
           cta_secondary_href?: string | null
@@ -599,10 +602,12 @@ export type Database = {
           is_active?: boolean | null
           subtitle?: string | null
           title: string
+          transition_ms?: number
           updated_at?: string | null
           updated_by?: string | null
         }
         Update: {
+          autoplay_enabled?: boolean
           cta_primary_href?: string | null
           cta_primary_label?: string | null
           cta_secondary_href?: string | null
@@ -614,8 +619,70 @@ export type Database = {
           is_active?: boolean | null
           subtitle?: string | null
           title?: string
+          transition_ms?: number
           updated_at?: string | null
           updated_by?: string | null
+        }
+        Relationships: []
+      }
+      hero_slides: {
+        Row: {
+          created_at: string
+          cta_primary_href: string | null
+          cta_primary_label: string | null
+          cta_secondary_href: string | null
+          cta_secondary_label: string | null
+          display_order: number
+          duration_ms: number
+          eyebrow: string | null
+          id: string
+          is_active: boolean
+          media_alt: string | null
+          media_type: string
+          media_url: string
+          poster_url: string | null
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cta_primary_href?: string | null
+          cta_primary_label?: string | null
+          cta_secondary_href?: string | null
+          cta_secondary_label?: string | null
+          display_order?: number
+          duration_ms?: number
+          eyebrow?: string | null
+          id?: string
+          is_active?: boolean
+          media_alt?: string | null
+          media_type?: string
+          media_url: string
+          poster_url?: string | null
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          cta_primary_href?: string | null
+          cta_primary_label?: string | null
+          cta_secondary_href?: string | null
+          cta_secondary_label?: string | null
+          display_order?: number
+          duration_ms?: number
+          eyebrow?: string | null
+          id?: string
+          is_active?: boolean
+          media_alt?: string | null
+          media_type?: string
+          media_url?: string
+          poster_url?: string | null
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }

@@ -1,6 +1,5 @@
 // src/app/page.tsx
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { cacheLife } from 'next/cache'
@@ -30,8 +29,9 @@ import {
 import { computeStoreStatus } from '@/lib/stores/hours'
 import { RecentlyViewedRow } from '@/components/products/recently-viewed-row'
 import { getIsSeller } from '@/lib/seller/get-is-seller'
+import { getHeroSlides } from '@/lib/hero/get-hero-slides'
+import { HeroCarousel } from '@/components/hero/hero-carousel'
 import {
-  getHeroSettings,
   DEFAULT_HERO_SETTINGS,
   type HeroSettings,
 } from '@/lib/hero/get-hero-settings'
@@ -68,7 +68,6 @@ function mapProductToCard(
 }
 
 function mapStoreToCard(s: any): StoreCardData {
-  // ✅ calcul ouvert/fermé côté serveur (heure de Bamako)
   const openState = computeStoreStatus({
     is_open: s.is_open,
     business_hours: s.business_hours,
@@ -95,191 +94,51 @@ function mapStoreToCard(s: any): StoreCardData {
   }
 }
 
-// ===== Hero =====
+// ===== Hero fallback (texte seul, sans slides) =====
 
-function HeroContent({ settings }: { settings: HeroSettings }) {
-  const hasImage = Boolean(settings.image_url)
-  const primaryLabel = settings.cta_primary_label
-  const primaryHref = settings.cta_primary_href
-
-  // ===== Sans image : texte seul (fallback / toggle off) =====
-  if (!hasImage) {
-    return (
-      <section className="border-b border-cream-300 bg-gradient-to-b from-berry-50 to-cream-50">
-        <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8 lg:py-12">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-berry-600 mb-4">
-              {settings.eyebrow}
-            </p>
-            <h1 className="font-semibold text-4xl sm:text-5xl lg:text-6xl text-ink-900 leading-[1.05] tracking-tight whitespace-pre-line">
-              {settings.title}
-            </h1>
-            {settings.subtitle && (
-              <p className="mt-6 text-base sm:text-lg text-ink-600 max-w-lg leading-relaxed">
-                {settings.subtitle}
-              </p>
-            )}
-            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
-              {primaryLabel && primaryHref && (
-                <Button asChild size="lg">
-                  <Link href={primaryHref}>
-                    {primaryLabel}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              )}
-              <Suspense fallback={<BecomeSellerButton />}>
-                <HeroSellerCta />
-              </Suspense>
-            </div>
-          </div>
-          <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-success-600" />
-              Vendeurs vérifiés
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Truck className="h-4 w-4 text-berry-600" />
-              Livraison ou retrait
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <StoreIcon className="h-4 w-4 text-honey-600" />
-              Paiement à la réception
-            </span>
-          </div>
-        </div>
-      </section>
-    )
-  }
-
-  // ===== Avec image : mobile = overlay full-bleed ; desktop = 2 colonnes =====
+function HeroFallbackContent({ settings }: { settings: HeroSettings }) {
   return (
-    <section className="border-b border-cream-300">
-      {/* ---------- Mobile : image full-bleed + overlay ---------- */}
-      <div className="relative lg:hidden">
-        <Image
-          src={settings.image_url!}
-          alt={settings.image_alt ?? ''}
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
-        {/* Gradient du bas pour la lisibilité du texte */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
-
-        <div className="relative z-10 flex min-h-[560px] flex-col justify-end p-5 pb-20">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/90 mb-2">
+    <section className="border-b border-cream-300 bg-gradient-to-b from-berry-50 to-cream-50">
+      <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8 lg:py-12">
+        <div className="max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-berry-600 mb-4">
             {settings.eyebrow}
           </p>
-          <h1 className="font-semibold text-[28px] leading-[1.15] text-white tracking-tight whitespace-pre-line drop-shadow-sm">
+          <h1 className="font-semibold text-4xl sm:text-5xl lg:text-6xl text-ink-900 leading-[1.05] tracking-tight whitespace-pre-line">
             {settings.title}
           </h1>
           {settings.subtitle && (
-            <p className="mt-3 text-[13px] text-white/90 leading-relaxed line-clamp-3 drop-shadow-sm">
+            <p className="mt-6 text-base sm:text-lg text-ink-600 max-w-lg leading-relaxed">
               {settings.subtitle}
             </p>
           )}
-
-          {/* ✅ Boutons compacts, alignés à gauche */}
-          <div className="mt-4 flex flex-col items-start gap-2">
-            {primaryLabel && primaryHref && (
-              <Button asChild size="md">
-                <Link href={primaryHref}>
-                  {primaryLabel}
+          <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
+            {settings.cta_primary_label && settings.cta_primary_href && (
+              <Button asChild size="lg">
+                <Link href={settings.cta_primary_href}>
+                  {settings.cta_primary_label}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
             )}
-            <Suspense
-              fallback={
-                <BecomeSellerButton
-                  className="border-white/40 bg-white/10 text-white hover:bg-white/20"
-                  size="md"
-                />
-              }
-            >
-              <HeroSellerCta
-                className="border-white/40 bg-white/10 text-white hover:bg-white/20"
-                size="md"
-              />
+            <Suspense fallback={<BecomeSellerButton />}>
+              <HeroSellerCta />
             </Suspense>
           </div>
-
-          <div className="mt-4 pt-3 border-t border-white/20 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-white/85">
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="h-3 w-3" />
-              Vendeurs vérifiés
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Truck className="h-3 w-3" />
-              Livraison ou retrait
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <StoreIcon className="h-3 w-3" />
-              Paiement à la réception
-            </span>
-          </div>
         </div>
-      </div>
-
-      {/* ---------- Desktop : 2 colonnes classique ---------- */}
-      <div className="hidden lg:block bg-gradient-to-b from-berry-50 to-cream-50">
-        <div className="mx-auto max-w-7xl px-8 py-12">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-berry-600 mb-4">
-                {settings.eyebrow}
-              </p>
-              <h1 className="font-semibold text-5xl lg:text-6xl text-ink-900 leading-[1.05] tracking-tight whitespace-pre-line">
-                {settings.title}
-              </h1>
-              {settings.subtitle && (
-                <p className="mt-6 text-lg text-ink-600 max-w-lg leading-relaxed">
-                  {settings.subtitle}
-                </p>
-              )}
-              <div className="mt-8 flex flex-wrap gap-3">
-                {primaryLabel && primaryHref && (
-                  <Button asChild size="lg">
-                    <Link href={primaryHref}>
-                      {primaryLabel}
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                )}
-                <Suspense fallback={<BecomeSellerButton />}>
-                  <HeroSellerCta />
-                </Suspense>
-              </div>
-            </div>
-
-            <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-cream-100 shadow-sm">
-              <Image
-                src={settings.image_url!}
-                alt={settings.image_alt ?? ''}
-                fill
-                priority
-                sizes="50vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-success-600" />
-              Vendeurs vérifiés
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Truck className="h-4 w-4 text-berry-600" />
-              Livraison ou retrait
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <StoreIcon className="h-4 w-4 text-honey-600" />
-              Paiement à la réception
-            </span>
-          </div>
+        <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-success-600" />
+            Vendeurs vérifiés
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Truck className="h-4 w-4 text-berry-600" />
+            Livraison ou retrait
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <StoreIcon className="h-4 w-4 text-honey-600" />
+            Paiement à la réception
+          </span>
         </div>
       </div>
     </section>
@@ -287,12 +146,21 @@ function HeroContent({ settings }: { settings: HeroSettings }) {
 }
 
 async function Hero() {
-  const settings = await getHeroSettings()
-  return <HeroContent settings={settings} />
+  const { slides, global } = await getHeroSlides()
+  if (slides.length === 0) {
+    return <HeroFallbackContent settings={DEFAULT_HERO_SETTINGS} />
+  }
+  return (
+    <HeroCarousel
+      slides={slides}
+      autoplay={global.autoplay_enabled}
+      transitionMs={global.transition_ms}
+    />
+  )
 }
 
 function HeroFallback() {
-  return <HeroContent settings={DEFAULT_HERO_SETTINGS} />
+  return <HeroFallbackContent settings={DEFAULT_HERO_SETTINGS} />
 }
 
 // ===== Sections async =====
@@ -618,8 +486,7 @@ function HowItWorks() {
   )
 }
 
-// ✅ getIsSeller est importé depuis '@/lib/seller/get-is-seller'
-//    (source unique de vérité partagée avec Footer et Hero).
+// ✅ getIsSeller importé depuis '@/lib/seller/get-is-seller'
 
 async function HeroSellerCta({
   className,
@@ -711,7 +578,7 @@ async function SellerCtaBanner() {
 export default function HomePage() {
   return (
     <div>
-      {/* ===== Hero (async, lit hero_settings, fallback hero par défaut) ===== */}
+      {/* ===== Hero (carousel si slides, fallback texte sinon) ===== */}
       <Suspense fallback={<HeroFallback />}>
         <Hero />
       </Suspense>
@@ -728,7 +595,7 @@ export default function HomePage() {
         </Suspense>
       </section>
 
-      {/* ===== Vus récemment (appareil) ===== */}
+      {/* ===== Vus récemment ===== */}
       <RecentlyViewedRow />
 
       {/* ===== Boutiques en vedette ===== */}
