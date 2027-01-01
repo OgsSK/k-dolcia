@@ -1,3 +1,4 @@
+// src/actions/commission-payments.ts
 'use server'
 
 import { refresh, revalidatePath } from 'next/cache'
@@ -6,7 +7,10 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notifyAndEmail } from '@/lib/email/notify'
 import { requireAdmin } from '@/lib/commission/admin-guard'
-import { clearCommissionCycle, showSellerStores } from '@/lib/commission/visibility'
+import {
+  clearCommissionCycle,
+  showSellerStores,
+} from '@/lib/commission/visibility'
 import { getSellerCommissionBalance } from '@/lib/seller/balance'
 import { fcfa } from '@/lib/commission/config'
 
@@ -29,8 +33,16 @@ const schema = z.object({
     'cash',
     'other',
   ]),
-  reference: z.string().trim().min(4, 'Référence de transaction requise').max(120),
-  payer_name: z.string().trim().min(2, 'Nom de la personne qui a payé requis').max(120),
+  reference: z
+    .string()
+    .trim()
+    .min(4, 'Référence de transaction requise')
+    .max(120),
+  payer_name: z
+    .string()
+    .trim()
+    .min(2, 'Nom de la personne qui a payé requis')
+    .max(120),
   payer_phone: z
     .string()
     .trim()
@@ -43,6 +55,10 @@ export async function submitCommissionPaymentFormAction(
   _prev: CommissionPaymentState,
   formData: FormData
 ): Promise<CommissionPaymentState> {
+  // ✅ Cohérence avec les autres actions : signale au client router de
+  //    re-fetch la route à la fin de l'action.
+  refresh()
+
   const parsed = schema.safeParse({
     amount: Number(formData.get('amount')),
     method: String(formData.get('method') ?? ''),
@@ -85,21 +101,25 @@ export async function submitCommissionPaymentFormAction(
     return { error: 'Cette référence a déjà été déclarée.' }
   }
 
-  const { data: inserted, error } = await admin.from('commission_payments').insert({
-    seller_id: seller.id,
-    amount: Math.round(parsed.data.amount),
-    method: parsed.data.method,
-    reference: parsed.data.reference,
-    payer_name: parsed.data.payer_name,
-    payer_phone: parsed.data.payer_phone,
-    // La capture doit être dans le dossier du vendeur connecté
-    proof_path: parsed.data.proof_path?.startsWith(`${user.id}/`)
-      ? parsed.data.proof_path
-      : null,
-    notes: parsed.data.notes?.trim() || null,
-    status: 'pending',
-    created_by: user.id,
-  }).select('id').single()
+  const { data: inserted, error } = await admin
+    .from('commission_payments')
+    .insert({
+      seller_id: seller.id,
+      amount: Math.round(parsed.data.amount),
+      method: parsed.data.method,
+      reference: parsed.data.reference,
+      payer_name: parsed.data.payer_name,
+      payer_phone: parsed.data.payer_phone,
+      // La capture doit être dans le dossier du vendeur connecté
+      proof_path: parsed.data.proof_path?.startsWith(`${user.id}/`)
+        ? parsed.data.proof_path
+        : null,
+      notes: parsed.data.notes?.trim() || null,
+      status: 'pending',
+      created_by: user.id,
+    })
+    .select('id')
+    .single()
 
   if (error || !inserted) {
     console.error('[commission-payments] insert failed:', error)
@@ -117,7 +137,10 @@ export async function submitCommissionPaymentFormAction(
       type: 'commission_payment_submitted',
       title: 'Paiement de commission à valider',
       body: `${fcfa(parsed.data.amount)} déclaré (réf. ${parsed.data.reference}).`,
-      data: { href: '/admin/commissions?tab=pending', payment_id: inserted.id },
+      data: {
+        href: '/admin/commissions?tab=pending',
+        payment_id: inserted.id,
+      },
     }).catch(() => {})
   }
 
@@ -192,7 +215,11 @@ export async function confirmCommissionPaymentAction(
     console.error('[commission-payments] notify failed:', err)
   }
 
+  // Invalidation large (layout) + explicite pour les 2 pages clés
   revalidatePath('/', 'layout')
+  revalidatePath('/vendeur/finances')
+  revalidatePath('/vendeur')
+  revalidatePath('/admin/commissions')
   return { success: true }
 }
 
@@ -256,5 +283,6 @@ export async function rejectCommissionPaymentAction(
 
   revalidatePath('/admin/commissions')
   revalidatePath('/vendeur/finances')
+  revalidatePath('/vendeur')
   return { success: true }
 }

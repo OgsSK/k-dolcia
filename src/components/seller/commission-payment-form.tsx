@@ -1,6 +1,8 @@
+// src/components/seller/commission-payment-form.tsx
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Check, Copy, Loader2, Send, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,8 +43,11 @@ function PaymentSteps({ amount }: { amount: number }) {
       </p>
       <ol className="mt-3 space-y-2 text-sm text-ink-700 list-decimal pl-5">
         <li>
-          Envoyez <strong className="tabular-nums">{amount.toLocaleString('fr-FR')} FCFA</strong> au
-          numéro ci-dessous ({COMMISSION_PAYMENT.holder}).
+          Envoyez{' '}
+          <strong className="tabular-nums">
+            {amount.toLocaleString('fr-FR')} FCFA
+          </strong>{' '}
+          au numéro ci-dessous ({COMMISSION_PAYMENT.holder}).
         </li>
         <li>Notez la référence de transaction reçue par SMS.</li>
         <li>Remplissez le formulaire : nous validons sous 24 à 48 h.</li>
@@ -64,23 +69,64 @@ function PaymentSteps({ amount }: { amount: number }) {
   )
 }
 
-export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: number }) {
-  const [state, formAction, pending] = useActionState<CommissionPaymentState, FormData>(
-    submitCommissionPaymentFormAction,
-    null
+export interface ExistingPendingPayment {
+  reference: string
+  amount: number
+  created_at: string
+}
+
+export function CommissionPaymentForm({
+  suggestedAmount,
+  existingPending = null,
+}: {
+  suggestedAmount: number
+  existingPending?: ExistingPendingPayment | null
+}) {
+  const router = useRouter()
+  const [state, formAction, pending] = useActionState<
+    CommissionPaymentState,
+    FormData
+  >(submitCommissionPaymentFormAction, null)
+  const [amount, setAmount] = useState(
+    String(suggestedAmount > 0 ? suggestedAmount : '')
   )
-  const [amount, setAmount] = useState(String(suggestedAmount > 0 ? suggestedAmount : ''))
-  const [fields, setFields] = useState({ payer_phone: '', payer_name: '', reference: '', notes: '' })
+  const [fields, setFields] = useState({
+    payer_phone: '',
+    payer_name: '',
+    reference: '',
+    notes: '',
+  })
   const bind = (name: keyof typeof fields) => ({
     value: fields[name],
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setFields((f) => ({ ...f, [name]: e.target.value })),
+    onChange: (
+      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    ) => setFields((f) => ({ ...f, [name]: e.target.value })),
   })
 
-  if (state && 'success' in state) {
+  // ✅ Après un submit réussi, force le parent Server Component à re-fetch.
+  //    Le parent recalcule `existingPending` depuis la table commission_payments
+  //    → on bascule sur l'Alert succès (état dérivé du serveur, pas local).
+  useEffect(() => {
+    if (state && 'success' in state) {
+      router.refresh()
+    }
+  }, [state, router])
+
+  // ✅ État « en attente » dérivé du serveur : tant qu'un paiement est
+  //    pending pour ce vendeur, on affiche l'Alert succès au lieu du
+  //    formulaire. Si l'admin rejette/valide → `existingPending` change
+  //    (via realtime + refresh) → formulaire réapparaît ou non selon le solde.
+  if (existingPending) {
     return (
       <Alert variant="success" data-testid="commission-payment-success">
-        Paiement déclaré. Notre équipe le vérifie et vous serez notifié dès sa validation.
+        <p className="font-medium">Paiement en attente de validation</p>
+        <p className="text-sm mt-1">
+          Vous avez déclaré un paiement de{' '}
+          <strong>{existingPending.amount.toLocaleString('fr-FR')} FCFA</strong>{' '}
+          (réf.{' '}
+          <span className="font-mono">{existingPending.reference}</span>). Notre
+          équipe le vérifie — vous serez notifié dès sa validation.
+        </p>
       </Alert>
     )
   }
@@ -89,7 +135,11 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
     <div className="space-y-4">
       <PaymentSteps amount={Number(amount) || suggestedAmount} />
 
-      <form action={formAction} className="space-y-3" data-testid="commission-payment-form">
+      <form
+        action={formAction}
+        className="space-y-3"
+        data-testid="commission-payment-form"
+      >
         {state && 'error' in state && (
           <Alert variant="danger" data-testid="commission-payment-error">
             {state.error}
@@ -129,11 +179,13 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="payer_phone">Numéro qui a envoyé l&apos;argent *</Label>
+            <Label htmlFor="payer_phone">
+              Numéro qui a envoyé l&apos;argent *
+            </Label>
             <Input
               id="payer_phone"
               name="payer_phone"
-            {...bind('payer_phone')}
+              {...bind('payer_phone')}
               type="tel"
               inputMode="tel"
               placeholder="+223 70 00 00 00"
@@ -142,11 +194,13 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="payer_name">Nom du titulaire du compte *</Label>
+            <Label htmlFor="payer_name">
+              Nom du titulaire du compte *
+            </Label>
             <Input
               id="payer_name"
               name="payer_name"
-            {...bind('payer_name')}
+              {...bind('payer_name')}
               placeholder="Ex : Aminata Traoré"
               required
               data-testid="commission-payer-name-input"
@@ -155,7 +209,9 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="reference">Référence de la transaction (SMS) *</Label>
+          <Label htmlFor="reference">
+            Référence de la transaction (SMS) *
+          </Label>
           <Input
             id="reference"
             name="reference"
@@ -181,7 +237,11 @@ export function CommissionPaymentForm({ suggestedAmount }: { suggestedAmount: nu
           />
         </div>
 
-        <Button type="submit" disabled={pending} data-testid="commission-payment-submit-button">
+        <Button
+          type="submit"
+          disabled={pending}
+          data-testid="commission-payment-submit-button"
+        >
           {pending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />

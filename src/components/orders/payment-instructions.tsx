@@ -3,6 +3,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { Smartphone, Copy, Check, Loader2, Info, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,7 +25,6 @@ interface Props {
   existingSenderName: string | null
   existingProofUrl: string | null
   clientPhone: string | null
-  // ✅ nouveaux
   provider: string | null
   providerLabel: string | null
 }
@@ -43,6 +43,7 @@ export function PaymentInstructions({
   provider,
   providerLabel,
 }: Props) {
+  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [reference, setReference] = useState(existingReference ?? '')
   const [senderPhone, setSenderPhone] = useState(
@@ -55,8 +56,11 @@ export function PaymentInstructions({
   const [copied, setCopied] = useState(false)
   const [copiedOrder, setCopiedOrder] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
 
+  // ✅ Le succès est désormais dérivé de la prop serveur `existingReference`
+  //    (pas d'état local). Après `router.refresh()`, le parent Server Component
+  //    re-render et propage la nouvelle valeur → l'Alert succès apparaît
+  //    automatiquement, et disparaît si l'admin refuse/annule plus tard.
   const alreadySubmitted = Boolean(existingReference)
   const providerName = getProviderLabel(provider, providerLabel)
   const refFieldLabel = getReferenceFieldLabel(provider, providerLabel)
@@ -98,9 +102,13 @@ export function PaymentInstructions({
         senderName,
         proofUrl: proofUrl ?? '',
       })
-      if (res && 'error' in res) setError(res.error)
-      else {
-        setSuccess(true)
+      if (res && 'error' in res) {
+        setError(res.error)
+      } else {
+        // ✅ Force le parent Server Component à re-fetch → la prop
+        //    `existingReference` est mise à jour → `alreadySubmitted`
+        //    passe à true → l'Alert succès s'affiche immédiatement.
+        router.refresh()
       }
     })
   }
@@ -185,7 +193,7 @@ export function PaymentInstructions({
         )}
       </div>
 
-      {!alreadySubmitted && !success && (
+      {!alreadySubmitted && (
         <div className="rounded-lg bg-honey-50 border border-honey-200 p-3 text-xs text-ink-700">
           <p className="font-semibold text-ink-900 mb-1.5 flex items-center gap-1.5">
             <Info className="h-3.5 w-3.5 text-honey-700" />
@@ -207,7 +215,7 @@ export function PaymentInstructions({
         </div>
       )}
 
-      {success || alreadySubmitted ? (
+      {alreadySubmitted ? (
         <Alert variant="success">
           {PAYMENT_COPY.instructions.submitted}
         </Alert>

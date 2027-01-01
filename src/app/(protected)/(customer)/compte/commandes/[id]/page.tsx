@@ -24,6 +24,7 @@ import { CancelOrderButton } from '@/components/orders/cancel-order-button'
 import { ReviewSection } from '@/components/reviews/reviews-section'
 import { PickupInfoCard } from '@/components/account/pickup-info-card'
 import { DeliveryOtpCard } from '@/components/orders/delivery-otp-card'
+import { OrderRealtimeRefresher } from '@/components/orders/order-realtime-refresher'
 import { fetchRefundWithMessages } from '@/lib/refunds-helpers'
 
 export const metadata: Metadata = { title: 'Ma commande' }
@@ -192,6 +193,10 @@ export default async function OrderDetailPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 space-y-6">
+      {/* ✅ Temps réel : bascule automatiquement dès que l'admin
+          valide / refuse le paiement (ou tout autre changement de statut). */}
+      <OrderRealtimeRefresher orderId={order.id} />
+
       {isNew && (
         <Alert variant="success">
           ✅ Commande confirmée ! Le vendeur va l&apos;accepter sous peu.
@@ -255,13 +260,6 @@ export default async function OrderDetailPage({
           provider={store?.mobile_money_provider ?? null}
           providerLabel={store?.mobile_money_provider_label ?? null}
         />
-      )}
-
-      {order.status === 'awaiting_payment' && order.payment_reference && (
-        <Alert variant="warning">
-          ⏳ Votre référence a été enregistrée. La boutique vérifie votre
-          paiement — vous serez notifié dès validation.
-        </Alert>
       )}
 
       {canReview && (

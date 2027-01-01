@@ -1,6 +1,8 @@
+// src/components/admin/commission-payment-row.tsx
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
   XCircle,
@@ -60,6 +62,7 @@ interface Props {
 }
 
 export function CommissionPaymentRow({ payment }: Props) {
+  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'idle' | 'reject'>('idle')
   const [reason, setReason] = useState('')
@@ -71,7 +74,12 @@ export function CommissionPaymentRow({ payment }: Props) {
     setError(null)
     startTransition(async () => {
       const res = await confirmCommissionPaymentAction(payment.id)
-      if (res && 'error' in res) setError(res.error)
+      if (res && 'error' in res) {
+        setError(res.error)
+      } else {
+        // ✅ Force le parent à re-render → la ligne bascule en « Confirmé ».
+        router.refresh()
+      }
     })
   }
 
@@ -86,16 +94,21 @@ export function CommissionPaymentRow({ payment }: Props) {
         payment.id,
         reason.trim()
       )
-      if (res && 'error' in res) setError(res.error)
-      else {
+      if (res && 'error' in res) {
+        setError(res.error)
+      } else {
         setMode('idle')
         setReason('')
+        router.refresh()
       }
     })
   }
 
   return (
-    <div className="rounded-lg border border-cream-300 bg-white p-4 space-y-3" data-testid={`commission-payment-row-${payment.id}`}>
+    <div
+      className="rounded-lg border border-cream-300 bg-white p-4 space-y-3"
+      data-testid={`commission-payment-row-${payment.id}`}
+    >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
@@ -118,7 +131,10 @@ export function CommissionPaymentRow({ payment }: Props) {
             <span className="font-mono text-xs">{payment.reference}</span>
           </p>
           {(payment.payer_name || payment.payer_phone) && (
-            <p className="text-xs text-ink-600 mt-0.5" data-testid="commission-payer-info">
+            <p
+              className="text-xs text-ink-600 mt-0.5"
+              data-testid="commission-payer-info"
+            >
               Envoyé par {payment.payer_name ?? '—'}
               {payment.payer_phone && ` · ${payment.payer_phone}`}
             </p>
@@ -132,11 +148,17 @@ export function CommissionPaymentRow({ payment }: Props) {
               data-testid="commission-proof-link"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={payment.proof_url} alt="Capture du paiement" className="h-14 w-14 rounded-md border border-cream-300 object-cover" />
+              <img
+                src={payment.proof_url}
+                alt="Capture du paiement"
+                className="h-14 w-14 rounded-md border border-cream-300 object-cover"
+              />
               Voir la capture
             </a>
           ) : (
-            <p className="mt-1 text-xs text-ink-400">Pas de capture jointe</p>
+            <p className="mt-1 text-xs text-ink-400">
+              Pas de capture jointe
+            </p>
           )}
           <p className="text-xs text-ink-400 mt-0.5">
             Déclaré le{' '}
@@ -160,7 +182,9 @@ export function CommissionPaymentRow({ payment }: Props) {
           {payment.status === 'confirmed' && payment.confirmed_at && (
             <p className="text-xs text-success-600 mt-1">
               Confirmé le{' '}
-              {new Date(payment.confirmed_at).toLocaleDateString('fr-FR')}
+              {new Date(payment.confirmed_at).toLocaleDateString(
+                'fr-FR'
+              )}
             </p>
           )}
         </div>
