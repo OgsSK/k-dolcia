@@ -12,23 +12,28 @@ import {
   Percent,
   Wallet,
   Truck,
+  Zap,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert } from '@/components/ui/alert'
 import { cn } from '@/lib/utils'
-import { PromotionForm } from './promotion-form'
+import {
+  PromotionForm,
+  type PromotionProductOption,
+} from './promotion-form'
 import {
   togglePromotionAction,
   deletePromotionAction,
 } from '@/actions/promotions'
-import { PROMOTION_TYPE_LABELS } from '@/lib/promotions'
 
 export interface PromotionItem {
   id: string
   name: string
   description: string | null
   code: string | null
+  scope?: 'all' | 'products'
+  scope_ids?: string[]
   type: string
   value: number
   min_order_amount: number | null
@@ -43,6 +48,8 @@ export interface PromotionItem {
 
 interface Props {
   promotions: PromotionItem[]
+  /** Liste des produits du vendeur (pour le sélecteur "promo ciblée"). */
+  products?: PromotionProductOption[]
 }
 
 function typeIcon(type: string) {
@@ -51,7 +58,7 @@ function typeIcon(type: string) {
   return Truck
 }
 
-export function PromotionsList({ promotions }: Props) {
+export function PromotionsList({ promotions, products }: Props) {
   const [isPending, startTransition] = useTransition()
   const [mode, setMode] = useState<'list' | 'add' | string>('list')
   const [error, setError] = useState<string | null>(null)
@@ -86,7 +93,8 @@ export function PromotionsList({ promotions }: Props) {
                 Aucune promotion créée pour le moment.
               </p>
               <p className="text-xs text-ink-400 mt-1">
-                Créez un code promo pour offrir une réduction à vos clients.
+                Créez un code promo ou une promo automatique pour offrir une
+                réduction à vos clients.
               </p>
             </div>
           ) : (
@@ -96,6 +104,9 @@ export function PromotionsList({ promotions }: Props) {
                 const isExpired = new Date(p.ends_at) < now
                 const isScheduled = new Date(p.starts_at) > now
                 const Icon = typeIcon(p.type)
+                const isAuto = p.code === null
+                const isProductsScope =
+                  isAuto && p.scope === 'products'
 
                 return (
                   <div
@@ -113,11 +124,30 @@ export function PromotionsList({ promotions }: Props) {
                           <span className="font-medium text-ink-900">
                             {p.name}
                           </span>
-                          <span
-                            className="inline-flex items-center gap-1 rounded bg-berry-50 px-2 py-0.5 font-mono text-xs font-semibold text-berry-700"
-                          >
-                            {p.code}
-                          </span>
+
+                          {/* Badge code promo OU badge auto */}
+                          {isAuto ? (
+                            <Badge
+                              variant="honey"
+                              className="text-[10px] gap-1"
+                            >
+                              <Zap className="h-2.5 w-2.5" />
+                              Auto
+                              {isProductsScope ? (
+                                <span>
+                                  · {p.scope_ids?.length ?? 0} produit
+                                  {(p.scope_ids?.length ?? 0) > 1 ? 's' : ''}
+                                </span>
+                              ) : (
+                                <span>· toute la boutique</span>
+                              )}
+                            </Badge>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded bg-berry-50 px-2 py-0.5 font-mono text-xs font-semibold text-berry-700">
+                              {p.code}
+                            </span>
+                          )}
+
                           {p.is_active && !isExpired && !isScheduled && (
                             <Badge variant="success" className="text-[10px]">
                               Active
@@ -163,10 +193,14 @@ export function PromotionsList({ promotions }: Props) {
                             {p.type === 'free_delivery' &&
                               'Livraison offerte'}
                           </span>
-                          <span className="text-ink-500 text-xs">
-                            {p.current_uses} /{' '}
-                            {p.max_uses ?? '∞'} utilisations
-                          </span>
+
+                          {/* Compteur d'utilisations : uniquement pour les codes promo */}
+                          {!isAuto && (
+                            <span className="text-ink-500 text-xs">
+                              {p.current_uses} / {p.max_uses ?? '∞'}{' '}
+                              utilisations
+                            </span>
+                          )}
                         </div>
 
                         <p className="text-xs text-ink-500 flex items-center gap-1 mt-1">
@@ -199,9 +233,7 @@ export function PromotionsList({ promotions }: Props) {
                           aria-label={
                             p.is_active ? 'Désactiver' : 'Activer'
                           }
-                          title={
-                            p.is_active ? 'Désactiver' : 'Activer'
-                          }
+                          title={p.is_active ? 'Désactiver' : 'Activer'}
                         >
                           <Power
                             className={cn(
@@ -255,7 +287,10 @@ export function PromotionsList({ promotions }: Props) {
           <h3 className="font-medium text-ink-900 mb-3">
             Nouvelle promotion
           </h3>
-          <PromotionForm onDone={() => setMode('list')} />
+          <PromotionForm
+            products={products}
+            onDone={() => setMode('list')}
+          />
         </div>
       )}
 
@@ -270,6 +305,7 @@ export function PromotionsList({ promotions }: Props) {
               </h3>
               <PromotionForm
                 promotion={p}
+                products={products}
                 onDone={() => setMode('list')}
               />
             </div>

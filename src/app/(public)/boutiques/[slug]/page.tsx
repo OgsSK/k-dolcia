@@ -30,6 +30,10 @@ import {
   formatTodayHours,
   type BusinessHours,
 } from '@/lib/stores/hours'
+import {
+  getActiveAutoPromos,
+  computeEffectivePrice,
+} from '@/lib/promotions/auto'
 
 export const instant = false
 
@@ -158,6 +162,9 @@ export default async function StoreDetailPage({
   const { store, products, ratingsData } = cached
   const supabase = createPublicClient()
 
+  // 🔥 Promos auto actives pour cette boutique
+  const autoPromos = await getActiveAutoPromos(store.id)
+
   const cards: ProductCardData[] = (products ?? []).map(
     (p: RawProduct) => {
       const imgs = p.product_images ?? []
@@ -166,6 +173,15 @@ export default async function StoreDetailPage({
         [...imgs].sort((a, b) => a.display_order - b.display_order)[0]
           ?.url ??
         null
+
+      const effective = computeEffectivePrice(p.id, p.base_price, autoPromos)
+      const promo =
+        effective.applied_promo && effective.discount > 0
+          ? {
+              final_price: effective.final,
+              discount_label: effective.applied_promo.label,
+            }
+          : null
 
       return {
         id: p.id,
@@ -176,6 +192,7 @@ export default async function StoreDetailPage({
         primary_image_url: primary,
         store_name: store.name,
         store_slug: store.slug,
+        promo,
       }
     }
   )
@@ -184,10 +201,6 @@ export default async function StoreDetailPage({
   for (const p of products ?? []) {
     productLookup[p.id] = { name: p.name, slug: p.slug }
   }
-
-  // ============================================================
-  // AVIS — agrégats globaux + pagination serveur
-  // ============================================================
 
   const parsedPage = sp.avisPage ? parseInt(sp.avisPage, 10) : NaN
   const avisPage =
@@ -218,7 +231,6 @@ export default async function StoreDetailPage({
   const avgRating =
     globalTotal > 0 ? ratingSum / globalTotal : Number(store.average_rating ?? 0)
 
-  // Count after filter
   const filteredCount = ratingFilter
     ? ratingCounts[ratingFilter] ?? 0
     : globalTotal
@@ -260,8 +272,6 @@ export default async function StoreDetailPage({
   ])
   const { currentUserId, isOwner, hasOpenReport } = viewer
 
-  // ============================================================
-
   const hours = (store.business_hours ?? null) as BusinessHours | null
   const status = computeStoreStatus({
     is_open: store.is_open,
@@ -282,20 +292,14 @@ export default async function StoreDetailPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-10 space-y-8">
-      {/* ===== Breadcrumb + actions (edit / report) ===== */}
+      {/* Breadcrumb + actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav className="text-sm text-ink-500" aria-label="Fil d'Ariane">
-          <Link href="/" className="hover:text-berry-600">
-            Accueil
-          </Link>
+          <Link href="/" className="hover:text-berry-600">Accueil</Link>
           <span className="mx-2 text-ink-300">/</span>
-          <Link href="/boutiques" className="hover:text-berry-600">
-            Boutiques
-          </Link>
+          <Link href="/boutiques" className="hover:text-berry-600">Boutiques</Link>
           <span className="mx-2 text-ink-300">/</span>
-          <span className="text-ink-900" aria-current="page">
-            {store.name}
-          </span>
+          <span className="text-ink-900" aria-current="page">{store.name}</span>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -320,7 +324,6 @@ export default async function StoreDetailPage({
         </div>
       </div>
 
-      {/* Bandeau propriétaire */}
       {isOwner && (
         <div className="rounded-xl border border-berry-200 bg-berry-50 p-4">
           <div className="flex items-start gap-3">
@@ -338,7 +341,6 @@ export default async function StoreDetailPage({
         </div>
       )}
 
-      {/* Header boutique */}
       <header className="rounded-2xl border border-cream-300 bg-white shadow-sm">
         <div className="relative h-44 sm:h-56 lg:h-64 w-full overflow-hidden rounded-t-2xl">
           {store.cover_url ? (
@@ -370,11 +372,7 @@ export default async function StoreDetailPage({
                   : 'bg-danger-50 text-danger-700'
               }`}
             >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  status.isOpen ? 'bg-success-500' : 'bg-danger-500'
-                }`}
-              />
+              <span className={`h-2 w-2 rounded-full ${status.isOpen ? 'bg-success-500' : 'bg-danger-500'}`} />
               {status.isOpen ? 'Ouvert' : 'Fermé'}
             </span>
           </div>
@@ -384,15 +382,9 @@ export default async function StoreDetailPage({
           <div className="flex flex-col sm:flex-row sm:items-end gap-4">
             <div className="relative z-10 -mt-10 sm:-mt-12 h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-2xl border-4 border-white bg-berry-600 text-white shadow-lg flex items-center justify-center overflow-hidden">
               {store.logo_url ? (
-                <img
-                  src={store.logo_url}
-                  alt={store.name}
-                  className="h-full w-full object-cover"
-                />
+                <img src={store.logo_url} alt={store.name} className="h-full w-full object-cover" />
               ) : (
-                <span className="font-serif text-3xl sm:text-4xl font-bold">
-                  {initial}
-                </span>
+                <span className="font-serif text-3xl sm:text-4xl font-bold">{initial}</span>
               )}
             </div>
 
@@ -404,12 +396,8 @@ export default async function StoreDetailPage({
                 {globalTotal > 0 && (
                   <span className="inline-flex items-center gap-1 text-sm text-ink-600">
                     <Star className="h-4 w-4 fill-honey-400 text-honey-400" />
-                    <strong className="text-ink-900">
-                      {avgRating.toFixed(1)}
-                    </strong>
-                    <span className="text-ink-400">
-                      ({globalTotal} avis)
-                    </span>
+                    <strong className="text-ink-900">{avgRating.toFixed(1)}</strong>
+                    <span className="text-ink-400">({globalTotal} avis)</span>
                   </span>
                 )}
               </div>
@@ -450,20 +438,17 @@ export default async function StoreDetailPage({
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {store.accepts_pickup && (
               <Badge variant="default" className="gap-1">
-                <StoreIcon className="h-3 w-3" />
-                Retrait en boutique
+                <StoreIcon className="h-3 w-3" /> Retrait en boutique
               </Badge>
             )}
             {store.accepts_delivery && (
               <Badge variant="default" className="gap-1">
-                <Truck className="h-3 w-3" />
-                Livraison
+                <Truck className="h-3 w-3" /> Livraison
               </Badge>
             )}
             {store.min_preparation_minutes > 0 && (
               <Badge variant="default" className="gap-1">
-                <Clock className="h-3 w-3" />
-                Préparation ~{store.min_preparation_minutes} min
+                <Clock className="h-3 w-3" /> Préparation ~{store.min_preparation_minutes} min
               </Badge>
             )}
           </div>
@@ -474,8 +459,7 @@ export default async function StoreDetailPage({
                 href={`tel:+${phoneDigits}`}
                 className="inline-flex items-center gap-1.5 rounded-md border border-cream-300 bg-white px-3 py-1.5 text-sm font-medium text-ink-700 hover:border-berry-300 hover:text-berry-600 transition-colors"
               >
-                <Phone className="h-3.5 w-3.5 text-berry-600" />
-                {store.phone}
+                <Phone className="h-3.5 w-3.5 text-berry-600" /> {store.phone}
               </a>
             )}
             {waDigits && (
@@ -485,8 +469,7 @@ export default async function StoreDetailPage({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-md border border-cream-300 bg-white px-3 py-1.5 text-sm font-medium text-ink-700 hover:border-success-300 hover:text-success-700 transition-colors"
               >
-                <MessageCircle className="h-3.5 w-3.5 text-success-600" />
-                WhatsApp
+                <MessageCircle className="h-3.5 w-3.5 text-success-600" /> WhatsApp
               </a>
             )}
             {store.email && (
@@ -494,8 +477,7 @@ export default async function StoreDetailPage({
                 href={`mailto:${store.email}`}
                 className="inline-flex items-center gap-1.5 rounded-md border border-cream-300 bg-white px-3 py-1.5 text-sm font-medium text-ink-700 hover:border-berry-300 hover:text-berry-600 transition-colors"
               >
-                <Mail className="h-3.5 w-3.5 text-berry-600" />
-                Email
+                <Mail className="h-3.5 w-3.5 text-berry-600" /> Email
               </a>
             )}
           </div>
@@ -533,7 +515,6 @@ export default async function StoreDetailPage({
         </div>
       )}
 
-      {/* ===== Avis (URL-driven, pagination serveur) ===== */}
       <section className="pt-4">
         <ReviewsSection
           reviews={(reviewList ?? []) as any}
@@ -552,7 +533,6 @@ export default async function StoreDetailPage({
         />
       </section>
 
-      {/* ===== Signaler la boutique (bas de page — clients connectés non-propriétaires) ===== */}
       {currentUserId && !isOwner && (
         <div className="pt-6 border-t border-cream-300 flex items-center justify-between gap-3 flex-wrap">
           <p className="text-xs text-ink-500">

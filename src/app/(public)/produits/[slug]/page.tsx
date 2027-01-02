@@ -12,6 +12,11 @@ import { ReviewsSection, type ReviewsSortKey } from '@/components/reviews/review
 import { JsonLd } from '@/components/seo/json-ld'
 import { RecordRecentlyViewed } from '@/components/pwa/record-recently-viewed'
 import { productJsonLd, breadcrumbJsonLd } from '@/lib/seo/jsonld'
+import { computeStoreStatus } from '@/lib/stores/hours'
+import {
+  getActiveAutoPromos,
+  computeEffectivePrice,
+} from '@/lib/promotions/auto'
 
 export const instant = false
 
@@ -32,7 +37,7 @@ async function getProductPublic(slug: string) {
       preparation_minutes, ingredients, allergens,
       product_images ( url, is_primary, display_order ),
       product_categories ( name, slug ),
-      stores ( id, seller_id, name, slug, logo_url, city, district, is_open, is_active )
+      stores ( id, seller_id, name, slug, logo_url, city, district, is_open, is_active, business_hours, status_note )
     `
     )
     .eq('slug', slug)
@@ -81,20 +86,16 @@ export async function generateMetadata({
   return {
     title,
     description,
-    // ✅ Canonical propre (évite les URLs avec ?avisPage=… d'être indexées séparément)
     alternates: { canonical: `/produits/${slug}` },
     openGraph: {
       title,
       description,
       type: 'website',
-      // ✅ Ne pas mettre `images` ici : c'est `opengraph-image.tsx`
-      //    qui génère l'image dynamique (image produit + nom + prix + boutique)
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      // ✅ Idem : Twitter retombe automatiquement sur opengraph-image.tsx
     },
   }
 }
@@ -146,6 +147,40 @@ export default async function ProductPage({
 
   const supabase = createPublicClient()
   const store: any = product.stores
+
+  // 🔥 Promo auto active pour ce produit
+  const autoPromos = store?.id
+    ? await getActiveAutoPromos(store.id)
+    : []
+  const effectivePromo = computeEffectivePrice(
+    product.id,
+    Number(product.base_price),
+    autoPromos
+  )
+  const applied = effectivePromo.applied_promo
+  const productPromo =
+    applied && effectivePromo.discount > 0
+      ? {
+          final_price: effectivePromo.final,
+          discount_label: applied.label,
+          type: applied.type,
+          value: applied.value,
+          max_discount_amount: applied.max_discount_amount,
+        }
+      : null
+
+  // ✅ Statut boutique unifié (même logique que /boutiques/[slug])
+  const storeStatus = store
+    ? computeStoreStatus({
+        is_open: store.is_open,
+        business_hours: store.business_hours,
+        status_note: store.status_note,
+      })
+    : {
+        isOpen: false,
+        label: 'Fermé',
+        detail: 'Boutique indisponible.',
+      }
 
   const optionGroups = rawGroups.map((g: any) => ({
     id: g.id,
@@ -226,35 +261,14 @@ export default async function ProductPage({
       .order('created_at', { ascending: false })
   }
 
-  // Requêtes en direct lancées en parallèle
-  const [openInfoRes, { data: reviewsPage }, viewer] = await Promise.all([
-    store?.id
-      ? supabase.rpc('get_store_open_info', { p_store_id: store.id })
-      : Promise.resolve({ data: null }),
+  // Requêtes en direct (plus de RPC get_store_open_info)
+  const [{ data: reviewsPage }, viewer] = await Promise.all([
     q.range(from, to),
     getViewerContext(store?.seller_id).catch(() => ({
       currentUserId: null,
       isOwner: false,
     })),
   ])
-
-  // ✅ Statut réel d'ouverture (store_hours + fermeture manuelle)
-  let isStoreOpen = Boolean(store?.is_open)
-  let nextOpenAt: string | null = null
-  let closedReason: string | null = null
-  const info = openInfoRes.data as
-    | {
-        is_open: boolean
-        reason?: string
-        next_open_at?: string | null
-        closed_until?: string | null
-      }
-    | null
-  if (info) {
-    isStoreOpen = Boolean(info.is_open)
-    nextOpenAt = info.next_open_at ?? null
-    closedReason = info.reason ?? null
-  }
 
   const { currentUserId, isOwner } = viewer
   const eligibleOrderId =
@@ -269,11 +283,12 @@ export default async function ProductPage({
   const primaryImage =
     images.find((i: any) => i.is_primary)?.url ?? images[0]?.url ?? null
 
+  // ✅ JSON-LD avec le prix effectif (promo si active)
   const productLd = productJsonLd({
     name: product.name,
     description: product.description,
     slug: product.slug,
-    base_price: product.base_price,
+    base_price: productPromo ? productPromo.final_price : product.base_price,
     image_url: primaryImage,
     availability: product.availability,
     store_name: store?.name,
@@ -296,7 +311,7 @@ export default async function ProductPage({
       <RecordRecentlyViewed
         slug={slug}
         name={product.name}
-        price={product.base_price}
+        price={productPromo ? productPromo.final_price : product.base_price}
         storeName={store?.name ?? null}
         image={primaryImage}
       />
@@ -321,7 +336,7 @@ export default async function ProductPage({
           <span className="text-ink-900">{product.name}</span>
         </nav>
 
-        {/* ✅ Vue produit avec bascule galerie selon variante */}
+        {/* ✅ Vue produit — promo et statut boutique unifiés passés en props */}
         <ProductView
           product={{
             id: product.id,
@@ -343,11 +358,11 @@ export default async function ProductPage({
                   logo_url: store.logo_url,
                   city: store.city,
                   district: store.district,
-                  // ✅ Statut réel recalculé (remplace le booléen statique)
-                  is_open: isStoreOpen,
+                  is_open: storeStatus.isOpen,
                   is_active: store.is_active,
-                  next_open_at: nextOpenAt,
-                  closed_reason: closedReason,
+                  next_open_at: null,
+                  closed_reason: storeStatus.isOpen ? null : storeStatus.detail,
+                  open_detail: storeStatus.detail,
                 }
               : null
           }
@@ -356,6 +371,7 @@ export default async function ProductPage({
           isOwner={isOwner}
           reviewsAverage={reviewsAverage}
           globalTotal={globalTotal}
+          promo={productPromo}
         />
 
         <section className="mt-12 pt-10 border-t border-cream-300">

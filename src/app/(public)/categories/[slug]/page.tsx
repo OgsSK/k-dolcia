@@ -1,3 +1,5 @@
+// src/app/(public)/categories/[slug]/page.tsx
+
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -7,9 +9,13 @@ import { createPublicClient } from '@/lib/supabase/public'
 import { cn } from '@/lib/utils'
 import { getCategoryTheme } from '@/lib/categories/themes'
 import {
-  ProductCard,
-  type ProductCardData,
-} from '@/components/products/product-card'
+  CategoryProductsSection,
+  type CategoryProductCard,
+} from '@/components/categories/category-products-section'
+import {
+  getAllActiveAutoPromos,
+  computeEffectivePrice,
+} from '@/lib/promotions/auto'
 
 export const instant = false
 
@@ -19,6 +25,8 @@ type RawProduct = {
   name: string
   base_price: number
   availability: string
+  store_id: string
+  created_at: string
   product_images: { url: string; is_primary: boolean; display_order: number }[]
   stores: { name: string; slug: string } | null
 }
@@ -37,9 +45,7 @@ export async function generateMetadata({
     .eq('is_active', true)
     .maybeSingle()
 
-  if (!data) {
-    return { title: 'Catégorie introuvable' }
-  }
+  if (!data) return { title: 'Catégorie introuvable' }
 
   return {
     title: data.name,
@@ -70,7 +76,7 @@ export default async function CategoryPage({
     .from('products')
     .select(
       `
-      id, slug, name, base_price, availability,
+      id, slug, name, base_price, availability, store_id, created_at,
       product_images ( url, is_primary, display_order ),
       stores ( name, slug )
     `
@@ -84,24 +90,41 @@ export default async function CategoryPage({
     console.error('[category] prodError:', prodError.message)
   }
 
-  const cards: ProductCardData[] = (products ?? []).map((p: RawProduct) => {
-    const imgs = p.product_images ?? []
-    const primary =
-      imgs.find((i) => i.is_primary)?.url ??
-      [...imgs].sort((a, b) => a.display_order - b.display_order)[0]?.url ??
-      null
+  // 🔥 Promos auto — 1 seule requête pour toutes les boutiques
+  const promosByStore = await getAllActiveAutoPromos()
 
-    return {
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      base_price: p.base_price,
-      availability: p.availability,
-      primary_image_url: primary,
-      store_name: p.stores?.name,
-      store_slug: p.stores?.slug,
+  const cards: CategoryProductCard[] = (products ?? []).map(
+    (p: RawProduct) => {
+      const imgs = p.product_images ?? []
+      const primary =
+        imgs.find((i) => i.is_primary)?.url ??
+        [...imgs].sort((a, b) => a.display_order - b.display_order)[0]?.url ??
+        null
+
+      const promos = promosByStore.get(p.store_id) ?? []
+      const effective = computeEffectivePrice(p.id, p.base_price, promos)
+      const promo =
+        effective.applied_promo && effective.discount > 0
+          ? {
+              final_price: effective.final,
+              discount_label: effective.applied_promo.label,
+            }
+          : null
+
+      return {
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        base_price: p.base_price,
+        availability: p.availability,
+        primary_image_url: primary,
+        store_name: p.stores?.name,
+        store_slug: p.stores?.slug,
+        created_at: p.created_at,
+        promo,
+      }
     }
-  })
+  )
 
   const productsUnavailable = !!prodError
   const theme = getCategoryTheme(category.slug)
@@ -109,7 +132,6 @@ export default async function CategoryPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 lg:px-8 lg:py-12">
-      {/* Breadcrumb */}
       <nav
         className="mb-4 lg:mb-6 text-xs sm:text-sm text-ink-500"
         aria-label="Fil d'Ariane"
@@ -130,7 +152,6 @@ export default async function CategoryPage({
         </span>
       </nav>
 
-      {/* Hero thématisé */}
       <section
         className={cn(
           'relative overflow-hidden rounded-2xl bg-gradient-to-br border border-cream-300/80 mb-8 lg:mb-10',
@@ -139,7 +160,6 @@ export default async function CategoryPage({
       >
         <div className="relative px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-10">
           <div className="flex items-center gap-4 sm:gap-6">
-            {/* Icône héro */}
             <div
               className={cn(
                 'flex items-center justify-center rounded-2xl bg-white/70 shadow-sm shrink-0',
@@ -183,19 +203,16 @@ export default async function CategoryPage({
               )}
             </div>
 
-            {/* Retour rapide desktop */}
             <Link
               href="/categories"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-ink-700 hover:text-ink-900 shrink-0 px-3 py-2 rounded-full bg-white/80 hover:bg-white shadow-sm transition-colors"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Catégories
+              <ArrowLeft className="h-3.5 w-3.5" /> Catégories
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Erreur produits */}
       {productsUnavailable && (
         <div className="rounded-2xl border border-dashed border-cream-300 bg-cream-100 px-6 py-12 text-center">
           <p className="text-sm text-ink-500">
@@ -205,7 +222,6 @@ export default async function CategoryPage({
         </div>
       )}
 
-      {/* État vide thématisé */}
       {!productsUnavailable && cards.length === 0 && (
         <div
           className={cn(
@@ -232,58 +248,35 @@ export default async function CategoryPage({
                 href="/categories"
                 className="inline-flex items-center gap-1.5 rounded-md bg-white px-4 py-2 text-sm font-medium text-ink-900 shadow-sm hover:shadow transition-shadow"
               >
-                <ArrowLeft className="h-4 w-4" />
-                Voir les catégories
+                <ArrowLeft className="h-4 w-4" /> Voir les catégories
               </Link>
               <Link
                 href="/vendeur/inscription"
                 className="inline-flex items-center gap-1.5 rounded-md bg-berry-600 px-4 py-2 text-sm font-medium text-white hover:bg-berry-700 transition-colors"
               >
-                Devenir vendeur
-                <ArrowRight className="h-4 w-4" />
+                Devenir vendeur <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>
         </div>
       )}
 
-      {/* Grille produits */}
       {!productsUnavailable && cards.length > 0 && (
         <>
-          {/* Section heading subtile */}
-          <div className="flex items-end justify-between mb-5">
-            <div>
-              <h2 className="font-serif text-lg sm:text-xl font-semibold text-ink-900">
-                Découvrez les créations
-              </h2>
-              <p className="text-xs sm:text-sm text-ink-500 mt-1">
-                {cards.length} produit{cards.length > 1 ? 's' : ''} de la
-                catégorie {category.name.toLowerCase()}
-              </p>
-            </div>
-          </div>
+          <CategoryProductsSection products={cards} />
 
-          <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {cards.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-
-          {/* Footer navigation */}
           <div className="mt-10 pt-6 border-t border-cream-300 flex items-center justify-between flex-wrap gap-4">
             <Link
               href="/categories"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-berry-600 hover:text-berry-700"
             >
-              <ArrowLeft className="h-4 w-4" />
-              Toutes les catégories
+              <ArrowLeft className="h-4 w-4" /> Toutes les catégories
             </Link>
             <Link
               href="/boutiques"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-berry-600"
             >
-              Voir les boutiques
-              <ChevronRight className="h-4 w-4" />
+              Voir les boutiques <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
         </>

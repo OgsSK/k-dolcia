@@ -15,6 +15,7 @@ import {
   Tag,
   Check as CheckIcon,
   X as XIcon,
+  Zap,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -57,7 +58,6 @@ interface Item {
   unit_price: number
   image_url: string | null
   notes: string | null
-  // ✅ Nouveau : snapshot des options choisies pour cette ligne
   selected_options?: CheckoutOptionSnapshot[] | null
 }
 
@@ -84,6 +84,10 @@ interface Props {
   store: StoreInfo
   items: Item[]
   subtotal: number
+  /** Remise auto totale (promos auto actives). 0 si aucune. */
+  autoDiscountTotal?: number
+  /** Label court pour l'affichage, ex "-20%" ou "2 promos" */
+  autoDiscountLabel?: string | null
   addresses: Address[]
   zones: Zone[]
 }
@@ -96,6 +100,8 @@ export function CheckoutForm({
   store,
   items,
   subtotal,
+  autoDiscountTotal = 0,
+  autoDiscountLabel = null,
   addresses,
   zones,
 }: Props) {
@@ -174,11 +180,17 @@ export function CheckoutForm({
 
   const finalDeliveryFee =
     promoResult?.valid && promoResult.free_delivery ? 0 : deliveryFee
-  const discountAmount =
+
+  // 🎯 No cumul : si code promo valide → code seul ; sinon → promo auto
+  const codeDiscountAmount =
     promoResult?.valid && !promoResult.free_delivery
       ? promoResult.discount_amount
       : 0
-  const total = subtotal + finalDeliveryFee - discountAmount
+  const effectiveDiscount = promoResult?.valid
+    ? codeDiscountAmount
+    : autoDiscountTotal
+
+  const total = subtotal + finalDeliveryFee - effectiveDiscount
 
   const zoneBelowMin =
     deliveryMode === 'seller_delivery' &&
@@ -315,7 +327,6 @@ export function CheckoutForm({
                         <p className="text-sm font-medium text-ink-900 truncate">
                           {it.name}
                         </p>
-                        {/* ✅ Options choisies */}
                         {opts.length > 0 && (
                           <ul className="mt-0.5 space-y-0.5">
                             {opts.map((o) => (
@@ -808,6 +819,21 @@ export function CheckoutForm({
                     {subtotal.toLocaleString('fr-FR')} F
                   </span>
                 </div>
+
+                {/* Promo auto visible seulement si aucun code valide (no cumul) */}
+                {!promoResult?.valid && autoDiscountTotal > 0 && (
+                  <div className="flex justify-between text-success-700">
+                    <span className="inline-flex items-center gap-1">
+                      <Zap className="h-3.5 w-3.5" />
+                      Promo auto
+                      {autoDiscountLabel ? ` (${autoDiscountLabel})` : ''}
+                    </span>
+                    <span className="tabular-nums">
+                      -{autoDiscountTotal.toLocaleString('fr-FR')} F
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex justify-between">
                   <span className="text-ink-500">Livraison</span>
                   <span className="text-ink-900 tabular-nums">
@@ -823,11 +849,11 @@ export function CheckoutForm({
                   </span>
                 </div>
 
-                {promoResult?.valid && discountAmount > 0 && (
+                {promoResult?.valid && codeDiscountAmount > 0 && (
                   <div className="flex justify-between text-sm text-success-700">
                     <span>Réduction ({promoResult.code})</span>
                     <span className="tabular-nums">
-                      -{discountAmount.toLocaleString('fr-FR')} F
+                      -{codeDiscountAmount.toLocaleString('fr-FR')} F
                     </span>
                   </div>
                 )}

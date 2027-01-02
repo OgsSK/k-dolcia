@@ -1,8 +1,10 @@
+// src/lib/stores/hours.ts
+
 export type DayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 
 export interface DaySchedule {
   closed: boolean
-  open: string  // "08:00"
+  open: string // "08:00"
   close: string // "20:00"
 }
 
@@ -72,19 +74,24 @@ export interface StoreOpenStatus {
  * Règles :
  * 1. Si is_open === false → fermée manuellement par le vendeur
  * 2. Si business_hours vide → considérée ouverte (si is_open = true)
- * 3. Sinon on vérifie le jour + créneau actuel (fuseau Bamako)
+ * 3. Si open === close (ex: 08:00 - 08:00) → Ouvert 24h/24
+ * 4. Sinon on vérifie le jour + créneau actuel (fuseau Bamako)
  */
-export function computeStoreStatus(store: {
-  is_open?: boolean | null
-  business_hours?: BusinessHours | null
-  status_note?: string | null
-}, now = new Date()): StoreOpenStatus {
-  // Fermeture manuelle
+export function computeStoreStatus(
+  store: {
+    is_open?: boolean | null
+    business_hours?: BusinessHours | null
+    status_note?: string | null
+  },
+  now = new Date()
+): StoreOpenStatus {
   if (store.is_open === false) {
     return {
       isOpen: false,
       label: 'Fermé temporairement',
-      detail: store.status_note || 'La boutique ne prend pas de commandes pour le moment.',
+      detail:
+        store.status_note ||
+        'La boutique ne prend pas de commandes pour le moment.',
     }
   }
 
@@ -102,7 +109,6 @@ export function computeStoreStatus(store: {
   const today = hours[day]
 
   if (!today || today.closed) {
-    // Chercher le prochain jour ouvert
     const next = findNextOpenDay(hours, day)
     return {
       isOpen: false,
@@ -115,6 +121,15 @@ export function computeStoreStatus(store: {
 
   const openMin = toMinutes(today.open)
   const closeMin = toMinutes(today.close)
+
+  // Cas 08:00 → 08:00 : convention 24h/24
+  if (openMin === closeMin) {
+    return {
+      isOpen: true,
+      label: 'Ouvert',
+      detail: 'Ouvert 24h/24',
+    }
+  }
 
   const inRange =
     closeMin > openMin
@@ -137,14 +152,11 @@ export function computeStoreStatus(store: {
     }
   }
 
-  // Après la fermeture → chercher prochain jour
   const next = findNextOpenDay(hours, day)
   return {
     isOpen: false,
     label: 'Fermé',
-    detail: next
-      ? `Ouvre ${next.label.toLowerCase()} à ${next.open}`
-      : 'Fermé',
+    detail: next ? `Ouvre ${next.label.toLowerCase()} à ${next.open}` : 'Fermé',
   }
 }
 
@@ -163,7 +175,9 @@ function findNextOpenDay(
   return null
 }
 
-export function formatTodayHours(hours: BusinessHours | null | undefined): string {
+export function formatTodayHours(
+  hours: BusinessHours | null | undefined
+): string {
   if (!hours) return ''
   const { day } = getBamakoNow()
   const today = hours[day]

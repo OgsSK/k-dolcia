@@ -3,12 +3,14 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { Zap } from 'lucide-react'
 import {
   ProductOptionsSelector,
   type ProductOptionGroup,
 } from './product-options-selector'
 import { AddToCartButton } from './add-to-cart-button'
 import { Card, CardContent } from '@/components/ui/card'
+import { applyPromoToPrice, type PromoRule } from '@/lib/promotions/apply'
 
 interface Props {
   productId: string
@@ -20,11 +22,13 @@ interface Props {
   storeIsOpen?: boolean
   storeIsActive?: boolean
   storeSlug?: string
-  /** Appelé quand la sélection change : renvoie les URLs des variantes choisies qui ont une image */
+  promo?: PromoRule | null
   onOptionImagesChange?: (urls: string[]) => void
 }
 
-function initialSelection(groups: ProductOptionGroup[]): Record<string, string[]> {
+function initialSelection(
+  groups: ProductOptionGroup[]
+): Record<string, string[]> {
   const sel: Record<string, string[]> = {}
   for (const g of groups) {
     const active = g.options.filter((o) => o.is_active)
@@ -48,13 +52,13 @@ export function ProductPurchasePanel({
   storeIsOpen = true,
   storeIsActive = true,
   storeSlug,
+  promo,
   onOptionImagesChange,
 }: Props) {
   const [selected, setSelected] = useState<Record<string, string[]>>(() =>
     initialSelection(groups)
   )
 
-  // ✅ Dès que la sélection change, on remonte les images des variantes choisies
   useEffect(() => {
     if (!onOptionImagesChange) return
     const urls: string[] = []
@@ -116,7 +120,14 @@ export function ProductPurchasePanel({
       }
     }, [groups, selected])
 
-  const unitPrice = basePrice + optionsPrice
+  // Prix catalogue = base + options (celui qui est stocké au panier)
+  const catalogueUnitPrice = basePrice + optionsPrice
+
+  // Promo appliquée sur le prix catalogue avec options
+  const { final: finalUnitPrice, discount: promoDiscount } = applyPromoToPrice(
+    catalogueUnitPrice,
+    promo
+  )
 
   return (
     <div className="space-y-4">
@@ -128,11 +139,26 @@ export function ProductPurchasePanel({
               selected={selected}
               onToggle={handleToggle}
             />
-            <div className="border-t border-cream-200 pt-3 text-sm flex items-center justify-between">
+            <div className="border-t border-cream-200 pt-3 text-sm flex items-center justify-between gap-3">
               <span className="text-ink-500">Prix avec options</span>
-              <span className="font-bold text-ink-900 tabular-nums">
-                {unitPrice.toLocaleString('fr-FR')} FCFA
-              </span>
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                {promoDiscount > 0 && (
+                  <>
+                    <span className="text-ink-400 line-through tabular-nums">
+                      {catalogueUnitPrice.toLocaleString('fr-FR')} FCFA
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-honey-100 text-honey-800 px-2 py-0.5 text-[11px] font-semibold">
+                      <Zap className="h-3 w-3" />
+                      {promo?.discount_label ??
+                        promo?.label ??
+                        `-${promoDiscount.toLocaleString('fr-FR')} F`}
+                    </span>
+                  </>
+                )}
+                <span className="font-bold text-ink-900 tabular-nums">
+                  {finalUnitPrice.toLocaleString('fr-FR')} FCFA
+                </span>
+              </div>
             </div>
           </CardContent>
         </Card>

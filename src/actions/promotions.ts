@@ -36,6 +36,7 @@ async function requireSeller() {
     .from('stores')
     .select('id, name')
     .eq('seller_id', seller.id)
+    .is('deleted_at', null)
     .maybeSingle()
 
   if (!store) return { error: 'Aucune boutique associée' } as const
@@ -68,18 +69,25 @@ async function requireAdmin() {
 }
 
 // ============================================================
-// SCHEMAS
+// SCHEMAS — étendus pour auto promos (code null + scope products)
 // ============================================================
 
 const promoBaseSchema = z.object({
   name: z.string().min(2, 'Nom trop court').max(120),
   description: z.string().max(500).optional().or(z.literal('')),
+  // null / vide = auto promo ; string = code promo
   code: z
     .string()
-    .min(3, 'Code trop court')
-    .max(30)
-    .regex(/^[A-Za-z0-9_-]+$/, 'Lettres, chiffres, tirets uniquement')
-    .transform((v) => v.toUpperCase().trim()),
+    .nullish()
+    .transform((v) => (v && v.trim() ? v.toUpperCase().trim() : null))
+    .refine(
+      (v) =>
+        v === null ||
+        (v.length >= 3 && v.length <= 30 && /^[A-Z0-9_-]+$/.test(v)),
+      'Code invalide (3-30 car., lettres/chiffres/tirets)'
+    ),
+  scope: z.enum(['all', 'products']).default('all'),
+  scope_ids: z.array(z.string().uuid()).default([]),
   type: z.enum(['percentage', 'fixed_amount', 'free_delivery']),
   value: z.number().min(0, 'Valeur invalide'),
   min_order_amount: z.number().min(0).nullable().optional(),
@@ -104,9 +112,34 @@ const promoCreateSchema = promoBaseSchema
     },
     { message: 'Valeur invalide pour ce type', path: ['value'] }
   )
+  .refine(
+    (d) => {
+      if (d.code === null && d.scope === 'products') {
+        return d.scope_ids.length > 0
+      }
+      return true
+    },
+    {
+      message: 'Sélectionnez au moins un produit pour une promo ciblée',
+      path: ['scope_ids'],
+    }
+  )
+  .refine(
+    (d) => {
+      if (d.code !== null && d.scope === 'products') return false
+      return true
+    },
+    {
+      message:
+        'Les codes promo doivent cibler toute la commande (scope "all") — utilisez une promo auto pour cibler des produits',
+      path: ['scope'],
+    }
+  )
 
 // ============================================================
 // VENDEUR — CRUD
+// ⚠️ Utilise createAdminClient() pour les mutations (bypass RLS)
+//    La sécurité est assurée par requireSeller() + filtre seller_id
 // ============================================================
 
 export async function createPromotionAction(
@@ -120,11 +153,12 @@ export async function createPromotionAction(
 
   const ctx = await requireSeller()
   if ('error' in ctx) return { error: ctx.error }
-  const { supabase, user, seller, store } = ctx
+  const { user, seller, store } = ctx
 
   const d = parsed.data
+  const admin = createAdminClient()
 
-  const { data, error } = await supabase
+  const { data, error } = await admin
     .from('promotions')
     .insert({
       seller_id: seller.id,
@@ -136,8 +170,8 @@ export async function createPromotionAction(
       value: d.value,
       min_order_amount: d.min_order_amount ?? null,
       max_discount_amount: d.max_discount_amount ?? null,
-      scope: 'all',
-      scope_ids: [],
+      scope: d.scope,
+      scope_ids: d.scope_ids,
       starts_at: d.starts_at,
       ends_at: d.ends_at,
       max_uses: d.max_uses ?? null,
@@ -146,18 +180,27 @@ export async function createPromotionAction(
       created_by: user.id,
     })
     .select('id')
-    .single()
+    .maybeSingle()
 
-  if (error || !data) {
-    if (error?.code === '23505') {
+  if (error) {
+    if (error.code === '23505') {
       return { error: 'Ce code promo est déjà utilisé' }
     }
-    console.error('[promotions] insert failed:', error)
-    return { error: 'Erreur lors de la création' }
+    // 🔍 Diagnostic : log complet + message exposé à l'UI
+    const e: any = error
+    console.error('[promotions] insert failed:', {
+      code: e.code,
+      message: e.message,
+      details: e.details,
+      hint: e.hint,
+    })
+    return {
+      error: `Erreur création: ${e.code ?? '?'} — ${e.message ?? 'inconnue'}`,
+    }
   }
 
   revalidatePath('/vendeur/promotions')
-  return { success: true, id: data.id }
+  return { success: true, id: data?.id }
 }
 
 export async function updatePromotionAction(
@@ -172,11 +215,12 @@ export async function updatePromotionAction(
 
   const ctx = await requireSeller()
   if ('error' in ctx) return { error: ctx.error }
-  const { supabase, seller } = ctx
+  const { seller } = ctx
 
   const d = parsed.data
+  const admin = createAdminClient()
 
-  const { error } = await supabase
+  const { error } = await admin
     .from('promotions')
     .update({
       code: d.code,
@@ -186,6 +230,8 @@ export async function updatePromotionAction(
       value: d.value,
       min_order_amount: d.min_order_amount ?? null,
       max_discount_amount: d.max_discount_amount ?? null,
+      scope: d.scope,
+      scope_ids: d.scope_ids,
       starts_at: d.starts_at,
       ends_at: d.ends_at,
       max_uses: d.max_uses ?? null,
@@ -194,13 +240,22 @@ export async function updatePromotionAction(
       updated_at: new Date().toISOString(),
     })
     .eq('id', promotionId)
-    .eq('seller_id', seller.id)
+    .eq('seller_id', seller.id) // 🔒 sécurité : le vendeur ne peut modifier que ses propres promos
 
   if (error) {
     if (error.code === '23505') {
       return { error: 'Ce code promo est déjà utilisé' }
     }
-    return { error: 'Erreur lors de la mise à jour' }
+    const e: any = error
+    console.error('[promotions] update failed:', {
+      code: e.code,
+      message: e.message,
+      details: e.details,
+      hint: e.hint,
+    })
+    return {
+      error: `Erreur mise à jour: ${e.code ?? '?'} — ${e.message ?? 'inconnue'}`,
+    }
   }
 
   revalidatePath('/vendeur/promotions')
@@ -214,9 +269,10 @@ export async function togglePromotionAction(
   refresh()
   const ctx = await requireSeller()
   if ('error' in ctx) return { error: ctx.error }
-  const { supabase, seller } = ctx
+  const { seller } = ctx
 
-  const { error } = await supabase
+  const admin = createAdminClient()
+  const { error } = await admin
     .from('promotions')
     .update({
       is_active: active,
@@ -225,7 +281,10 @@ export async function togglePromotionAction(
     .eq('id', promotionId)
     .eq('seller_id', seller.id)
 
-  if (error) return { error: 'Erreur' }
+  if (error) {
+    console.error('[promotions] toggle failed:', error)
+    return { error: 'Erreur' }
+  }
   revalidatePath('/vendeur/promotions')
   return { success: true }
 }
@@ -236,15 +295,19 @@ export async function deletePromotionAction(
   refresh()
   const ctx = await requireSeller()
   if ('error' in ctx) return { error: ctx.error }
-  const { supabase, seller } = ctx
+  const { seller } = ctx
 
-  const { error } = await supabase
+  const admin = createAdminClient()
+  const { error } = await admin
     .from('promotions')
     .delete()
     .eq('id', promotionId)
     .eq('seller_id', seller.id)
 
-  if (error) return { error: 'Erreur lors de la suppression' }
+  if (error) {
+    console.error('[promotions] delete failed:', error)
+    return { error: 'Erreur lors de la suppression' }
+  }
   revalidatePath('/vendeur/promotions')
   return { success: true }
 }
@@ -253,14 +316,12 @@ export async function deletePromotionAction(
 // ADMIN — Créer une promo globale ou par boutique
 // ============================================================
 
-const adminPromoCreateSchema = promoCreateSchema
-
 export async function adminCreatePromotionAction(
   storeId: string | null,
   input: unknown
 ): Promise<PromotionState> {
   refresh()
-  const parsed = adminPromoCreateSchema.safeParse(input)
+  const parsed = promoCreateSchema.safeParse(input)
   if (!parsed.success) {
     return { error: parsed.error.issues[0].message }
   }
@@ -271,7 +332,14 @@ export async function adminCreatePromotionAction(
 
   const d = parsed.data
 
-  // Si storeId fourni, on récupère le seller_id associé
+  // ⚠️ V1 : une auto promo doit cibler une boutique (pas globale)
+  if (d.code === null && storeId === null) {
+    return {
+      error:
+        'Une promo automatique doit cibler une boutique spécifique (pas globale). Les codes promo peuvent rester globaux.',
+    }
+  }
+
   let sellerId: string | null = null
   if (storeId) {
     const { data: store } = await admin
@@ -294,8 +362,8 @@ export async function adminCreatePromotionAction(
       value: d.value,
       min_order_amount: d.min_order_amount ?? null,
       max_discount_amount: d.max_discount_amount ?? null,
-      scope: 'all',
-      scope_ids: [],
+      scope: d.scope,
+      scope_ids: d.scope_ids,
       starts_at: d.starts_at,
       ends_at: d.ends_at,
       max_uses: d.max_uses ?? null,
@@ -304,18 +372,26 @@ export async function adminCreatePromotionAction(
       created_by: user.id,
     })
     .select('id')
-    .single()
+    .maybeSingle()
 
-  if (error || !data) {
-    if (error?.code === '23505') {
+  if (error) {
+    if (error.code === '23505') {
       return { error: 'Ce code promo est déjà utilisé' }
     }
-    console.error('[admin-promotions] insert failed:', error)
-    return { error: 'Erreur lors de la création' }
+    const e: any = error
+    console.error('[admin-promotions] insert failed:', {
+      code: e.code,
+      message: e.message,
+      details: e.details,
+      hint: e.hint,
+    })
+    return {
+      error: `Erreur création: ${e.code ?? '?'} — ${e.message ?? 'inconnue'}`,
+    }
   }
 
   revalidatePath('/admin/promotions')
-  return { success: true, id: data.id }
+  return { success: true, id: data?.id }
 }
 
 export async function adminTogglePromotionAction(
@@ -359,7 +435,7 @@ export async function adminDeletePromotionAction(
 }
 
 // ============================================================
-// CHECKOUT — Valider un code promo
+// CHECKOUT — Valider un code promo (inchangé)
 // ============================================================
 
 const validateSchema = z.object({

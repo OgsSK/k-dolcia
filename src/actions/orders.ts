@@ -14,6 +14,11 @@ import {
   newOrderForSellerTemplate,
 } from '@/lib/email/templates'
 import { validatePromoCodeAction } from '@/actions/promotions'
+import { computeStoreStatus } from '@/lib/stores/hours'
+import {
+  getActiveAutoPromos,
+  computeEffectivePrice,
+} from '@/lib/promotions/auto'
 
 export type OrderState = { error: string } | null
 
@@ -45,6 +50,7 @@ export async function createOrderAction(
       stores (
         id, seller_id, name, slug,
         is_active, is_open, moderation_status,
+        business_hours, status_note,
         accepts_pickup, accepts_delivery,
         accepts_cash_on_delivery, accepts_online_payment,
         mobile_money_number, commission_exempt, commission_rate, commission_suspended_at
@@ -81,39 +87,16 @@ export async function createOrderAction(
     return { error: "Cette boutique n'est pas encore disponible à la commande." }
   }
 
-  // ✅ Règle #4 : boutique ouverte MAINTENANT (statut réel calculé via store_hours + fermeture manuelle)
-  const { data: openInfo, error: openErr } = await supabase.rpc(
-    'get_store_open_info',
-    { p_store_id: store.id }
-  )
+  // ✅ Règle #4 : boutique ouverte MAINTENANT (logique unifiée)
+  const storeStatus = computeStoreStatus({
+    is_open: store.is_open,
+    business_hours: store.business_hours,
+    status_note: store.status_note,
+  })
 
-  if (openErr) {
-    console.error('[orders] get_store_open_info failed:', openErr)
-    return { error: 'Erreur de vérification des horaires de la boutique' }
-  }
-
-  const info = openInfo as
-    | {
-        is_open: boolean
-        reason?: string
-        next_open_at?: string | null
-        closed_until?: string | null
-      }
-    | null
-
-  if (!info?.is_open) {
-    const next = info?.next_open_at
-      ? new Date(info.next_open_at).toLocaleString('fr-FR', {
-          weekday: 'long',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
-      : null
-
+  if (!storeStatus.isOpen) {
     return {
-      error: next
-        ? `Cette boutique est actuellement fermée. Elle rouvre ${next}.`
-        : "Cette boutique est actuellement fermée et ne prend pas de commandes.",
+      error: `Cette boutique est actuellement fermée. ${storeStatus.detail}`,
     }
   }
 
@@ -187,6 +170,7 @@ export async function createOrderAction(
       )[0]?.url ??
       null
 
+    // unit_price stocké = prix catalogue avec options
     const unitPrice = Number(item.unit_price ?? product.base_price)
     const optionsPrice = Math.max(0, unitPrice - Number(product.base_price))
     const lineTotal = unitPrice * item.quantity
@@ -258,7 +242,42 @@ export async function createOrderAction(
     }
   }
 
-  // Promotion
+  // 🔥 Promos auto — calculées pour comparaison (no cumul avec code)
+  const autoPromos = await getActiveAutoPromos(cart.store_id)
+  let autoDiscountTotal = 0
+  const autoPromoSummary = new Map<
+    string,
+    { name: string; label: string; totalDiscount: number }
+  >()
+
+  for (const item of cartItems) {
+    const product: any = item.products
+    if (!product) continue
+    // ✅ Promo appliquée sur le prix catalogue avec options
+    const unitPrice = Number(item.unit_price ?? product.base_price)
+    const effective = computeEffectivePrice(product.id, unitPrice, autoPromos)
+    if (effective.discount > 0 && effective.applied_promo) {
+      const d = effective.discount * item.quantity
+      autoDiscountTotal += d
+      const existing = autoPromoSummary.get(effective.applied_promo.id)
+      if (existing) existing.totalDiscount += d
+      else
+        autoPromoSummary.set(effective.applied_promo.id, {
+          name: effective.applied_promo.name,
+          label: effective.applied_promo.label,
+          totalDiscount: d,
+        })
+    }
+  }
+
+  const autoDiscountLabel =
+    autoPromoSummary.size === 0
+      ? null
+      : autoPromoSummary.size === 1
+        ? Array.from(autoPromoSummary.values())[0].label
+        : `${autoPromoSummary.size} promos`
+
+  // Promotion (no cumul : code prioritaire, sinon auto)
   let discountAmount = 0
   let finalDeliveryFee = deliveryFee
   let promotionId: string | null = null
@@ -289,6 +308,14 @@ export async function createOrderAction(
     } else {
       discountAmount = result.discount_amount
     }
+    // no cumul : auto ignorée quand code appliqué
+  } else if (autoDiscountTotal > 0) {
+    // Aucun code → applique les promos auto
+    discountAmount = autoDiscountTotal
+    promotionName = autoDiscountLabel
+      ? `Promo auto (${autoDiscountLabel})`
+      : 'Promo automatique'
+    // promotionId / promotionCode restent null
   }
 
   // Commission
@@ -306,7 +333,7 @@ export async function createOrderAction(
   // Total
   const total = subtotal + finalDeliveryFee - discountAmount
 
-  // Créer la commande (côté serveur uniquement : montants calculés ici)
+  // Créer la commande
   const admin = createAdminClient()
   const { data: order, error: orderErr } = await admin
     .from('orders')
@@ -379,7 +406,7 @@ export async function createOrderAction(
     status: 'pending',
   })
 
-  // Tracing promo
+  // Tracing promo (uniquement si code promo — auto a promotionId=null)
   if (promotionId) {
     try {
       await admin.rpc('increment_promotion_uses', {

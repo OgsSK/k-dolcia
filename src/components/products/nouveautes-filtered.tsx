@@ -1,18 +1,38 @@
 // src/components/products/nouveautes-filtered.tsx
 'use client'
 
-import { useMemo, useState, useRef, useEffect } from 'react'
-import { X, ArrowUpDown, Check } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search, X, PackageOpen, ArrowUpDown } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { ProductCard } from '@/components/products/product-card'
+import { ProductGridToolbar } from './product-grid-toolbar'
+import {
+  filterByPromo,
+  sortProducts,
+  countPromos,
+  SORT_LABELS,
+  type ProductSortKey,
+} from '@/lib/promotions/filters'
 import { cn } from '@/lib/utils'
-import { ProductCard, type ProductCardData } from './product-card'
 
-export type FilteredProduct = ProductCardData & {
+export type FilteredProduct = {
+  id: string
+  slug: string
+  name: string
+  base_price: number
+  availability: string
+  primary_image_url: string | null
+  store_name?: string
+  store_slug?: string
+  average_rating: number
+  total_reviews: number
   category_id: string | null
   category_slug: string | null
   created_at: string
+  promo: { final_price: number; discount_label: string } | null
 }
 
-interface Category {
+export interface FilterCategory {
   id: string
   name: string
   slug: string
@@ -20,179 +40,246 @@ interface Category {
 
 interface Props {
   products: FilteredProduct[]
-  categories: Category[]
+  categories?: FilterCategory[]
+  gridClassName?: string
+  /**
+   * 'home'    : pas de recherche, pas de chips catégories, pas de chip promo.
+   *             Uniquement un tri discret (ou rien).
+   * 'catalog' : toolbar complète (recherche + catégories + promo + tri).
+   */
+  variant?: 'home' | 'catalog'
+  initialPromoOnly?: boolean
+  initialSort?: ProductSortKey
+  onFiltersChange?: (state: {
+    promoOnly: boolean
+    sort: ProductSortKey
+    categoryId: string | null
+    query: string
+  }) => void
 }
 
-type SortKey = 'recent' | 'price-asc' | 'price-desc' | 'rating'
+export function NouveautesFiltered({
+  products,
+  categories = [],
+  gridClassName,
+  variant = 'catalog',
+  initialPromoOnly = false,
+  initialSort = 'relevance',
+  onFiltersChange,
+}: Props) {
+  const isHome = variant === 'home'
 
-const SORT_LABELS: Record<SortKey, string> = {
-  recent: 'Plus récents',
-  'price-asc': 'Prix croissant',
-  'price-desc': 'Prix décroissant',
-  rating: 'Mieux notés',
-}
+  const [query, setQuery] = useState('')
+  const [debounced, setDebounced] = useState('')
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [promoOnly, setPromoOnly] = useState(
+    isHome ? false : initialPromoOnly
+  )
+  const [sort, setSort] = useState<ProductSortKey>(
+    isHome ? initialSort : initialSort
+  )
 
-export function NouveautesFiltered({ products, categories }: Props) {
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
-  const [sort, setSort] = useState<SortKey>('recent')
-  const [sortOpen, setSortOpen] = useState(false)
-  const sortMenuRef = useRef<HTMLDivElement>(null)
-
-  // Fermer le dropdown au clic en dehors
   useEffect(() => {
-    if (!sortOpen) return
-    function handleClick(e: MouseEvent) {
-      if (
-        sortMenuRef.current &&
-        !sortMenuRef.current.contains(e.target as Node)
-      ) {
-        setSortOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
-  }, [sortOpen])
+    if (isHome) return
+    const t = setTimeout(() => setDebounced(query.trim().toLowerCase()), 200)
+    return () => clearTimeout(t)
+  }, [query, isHome])
 
-  const filtered = useMemo(() => {
-    let list = products
-    if (selectedCategory) {
-      list = list.filter((p) => p.category_slug === selectedCategory)
-    }
-    const sorted = [...list]
-    sorted.sort((a, b) => {
-      switch (sort) {
-        case 'price-asc':
-          return a.base_price - b.base_price
-        case 'price-desc':
-          return b.base_price - a.base_price
-        case 'rating':
-          return (
-            b.average_rating - a.average_rating ||
-            b.total_reviews - a.total_reviews
-          )
-        case 'recent':
-        default:
-          return (
-            new Date(b.created_at).getTime() -
-            new Date(a.created_at).getTime()
-          )
+  useEffect(() => {
+    onFiltersChange?.({ promoOnly, sort, categoryId, query })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promoOnly, sort, categoryId, query])
+
+  const scoped = useMemo(() => {
+    let arr = products
+    if (!isHome) {
+      if (categoryId) arr = arr.filter((p) => p.category_id === categoryId)
+      if (debounced) {
+        const q = debounced
+        arr = arr.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            (p.store_name ?? '').toLowerCase().includes(q)
+        )
       }
-    })
-    return sorted
-  }, [products, selectedCategory, sort])
+    }
+    return arr
+  }, [products, categoryId, debounced, isHome])
+
+  const promoCount = useMemo(() => countPromos(scoped), [scoped])
+
+  const visible = useMemo(() => {
+    const filtered = isHome ? scoped : filterByPromo(scoped, promoOnly)
+    return sortProducts(filtered, sort)
+  }, [scoped, promoOnly, sort, isHome])
+
+  const hasActiveFilters =
+    !isHome && (promoOnly || !!categoryId || !!query.trim())
+
+  function reset() {
+    setQuery('')
+    setCategoryId(null)
+    setPromoOnly(false)
+    setSort('relevance')
+  }
 
   return (
     <div className="space-y-4">
-      {/* ===== Barre filtres + tri (mobile-first : 1 seule ligne) ===== */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Chips catégorie — scroll horizontal sur mobile, wrap sur desktop */}
-        <div
-          className={cn(
-            'flex-1 min-w-0 flex gap-2 overflow-x-auto',
-            'sm:flex-wrap sm:overflow-visible',
-            // Edge-to-edge scroll sur mobile (annule le px-4 du parent)
-            '-mx-4 px-4 sm:mx-0 sm:px-0',
-            // Scrollbar cachée (Chrome/Safari/Firefox)
-            '[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden'
-          )}
-        >
-          <button
-            type="button"
-            onClick={() => setSelectedCategory(null)}
-            aria-pressed={selectedCategory === null}
-            className={cn(
-              'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-              selectedCategory === null
-                ? 'border-berry-600 bg-berry-600 text-white'
-                : 'border-cream-300 bg-white text-ink-700 hover:border-berry-300'
-            )}
-          >
-            Tous
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setSelectedCategory(cat.slug)}
-              aria-pressed={selectedCategory === cat.slug}
-              className={cn(
-                'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                selectedCategory === cat.slug
-                  ? 'border-berry-600 bg-berry-600 text-white'
-                  : 'border-cream-300 bg-white text-ink-700 hover:border-berry-300'
-              )}
+      {/* === MODE HOME : tri discret uniquement === */}
+      {isHome ? (
+        <div className="flex items-center justify-end">
+          <div className="relative inline-flex items-center">
+            <ArrowUpDown
+              className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-ink-400"
+              aria-hidden="true"
+            />
+            <label htmlFor="home-sort" className="sr-only">
+              Trier les nouveautés
+            </label>
+            <select
+              id="home-sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as ProductSortKey)}
+              className="h-9 rounded-lg border border-cream-300 bg-white pl-8 pr-7 text-xs sm:text-sm text-ink-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-berry-400 cursor-pointer"
             >
-              {cat.name}
-            </button>
-          ))}
+              <option value="relevance">{SORT_LABELS.relevance}</option>
+              <option value="newest">{SORT_LABELS.newest}</option>
+              <option value="price_asc">{SORT_LABELS.price_asc}</option>
+              <option value="price_desc">{SORT_LABELS.price_desc}</option>
+              <option value="discount">{SORT_LABELS.discount}</option>
+            </select>
+          </div>
         </div>
-
-        {/* Bouton tri — icône seule sur mobile, libellé sur desktop */}
-        <div className="relative shrink-0" ref={sortMenuRef}>
-          <button
-            type="button"
-            onClick={() => setSortOpen((v) => !v)}
-            aria-label="Trier"
-            aria-haspopup="menu"
-            aria-expanded={sortOpen}
-            className="inline-flex items-center gap-1.5 rounded-full border border-cream-300 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:border-berry-300 transition-colors"
-          >
-            <ArrowUpDown className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{SORT_LABELS[sort]}</span>
-          </button>
-
-          {sortOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-full mt-1 z-30 min-w-[180px] rounded-lg border border-cream-300 bg-white shadow-lg overflow-hidden"
-            >
-              {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
+      ) : (
+        /* === MODE CATALOGUE : toolbar complète === */
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Rechercher un produit ou une boutique…"
+                className="pl-9 h-10"
+                aria-label="Rechercher un produit"
+              />
+              {query && (
                 <button
-                  key={k}
                   type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setSort(k)
-                    setSortOpen(false)
-                  }}
-                  className={cn(
-                    'w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors',
-                    k === sort
-                      ? 'bg-berry-50 text-berry-700 font-medium'
-                      : 'text-ink-700 hover:bg-cream-50'
-                  )}
+                  onClick={() => setQuery('')}
+                  aria-label="Effacer la recherche"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-cream-100"
                 >
-                  {SORT_LABELS[k]}
-                  {k === sort && <Check className="h-3.5 w-3.5" />}
+                  <X className="h-3.5 w-3.5 text-ink-400" />
                 </button>
-              ))}
+              )}
+            </div>
+            <ProductGridToolbar
+              promoCount={promoCount}
+              totalCount={scoped.length}
+              promoOnly={promoOnly}
+              onPromoOnlyChange={setPromoOnly}
+              sort={sort}
+              onSortChange={setSort}
+            />
+          </div>
+
+          {(categories.length > 0 || hasActiveFilters) && (
+            <div
+              className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+              role="group"
+              aria-label="Filtrer par catégorie"
+            >
+              {categories.length > 0 && (
+                <>
+                  <CategoryChip
+                    active={categoryId === null}
+                    onClick={() => setCategoryId(null)}
+                  >
+                    Toutes
+                  </CategoryChip>
+                  {categories.map((c) => (
+                    <CategoryChip
+                      key={c.id}
+                      active={categoryId === c.id}
+                      onClick={() => setCategoryId(c.id)}
+                    >
+                      {c.name}
+                    </CategoryChip>
+                  ))}
+                </>
+              )}
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="ml-auto shrink-0 text-xs text-berry-600 hover:underline"
+                >
+                  Réinitialiser
+                </button>
+              )}
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      {/* ===== Grille ===== */}
-      {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-cream-300 bg-cream-50 p-8 text-center">
-          <p className="text-sm text-ink-600">
-            Aucun produit dans cette catégorie pour le moment.
-          </p>
-          <button
-            type="button"
-            onClick={() => setSelectedCategory(null)}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-berry-600 hover:underline"
-          >
-            <X className="h-3.5 w-3.5" />
-            Voir tous les produits
-          </button>
-        </div>
-      ) : (
-        <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {filtered.map((p) => (
+      {visible.length > 0 ? (
+        <div
+          className={cn(
+            'grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4',
+            gridClassName
+          )}
+        >
+          {visible.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
         </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-cream-300 bg-cream-50 py-12 px-6 text-center">
+          <PackageOpen className="mx-auto h-10 w-10 text-ink-300 mb-3" />
+          <p className="text-ink-900 font-medium">
+            {promoOnly
+              ? 'Aucun produit en promo ne correspond à votre recherche.'
+              : 'Aucun produit ne correspond à votre recherche.'}
+          </p>
+          {!isHome && hasActiveFilters && (
+            <button
+              type="button"
+              onClick={reset}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-cream-300 bg-white px-3 py-1.5 text-sm font-medium text-berry-600 hover:bg-berry-50"
+            >
+              <X className="h-3.5 w-3.5" />
+              Réinitialiser les filtres
+            </button>
+          )}
+        </div>
       )}
     </div>
+  )
+}
+
+function CategoryChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+        active
+          ? 'border-berry-600 bg-berry-600 text-white'
+          : 'border-cream-300 bg-white text-ink-700 hover:border-berry-300 hover:bg-berry-50'
+      )}
+    >
+      {children}
+    </button>
   )
 }

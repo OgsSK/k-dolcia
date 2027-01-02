@@ -1,8 +1,8 @@
-// src/app/page.tsx
+// src/app/(public)/page.tsx
 
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { cacheLife } from 'next/cache'
+import { cacheLife, cacheTag } from 'next/cache'
 import {
   ArrowRight,
   Search,
@@ -19,9 +19,9 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SectionHeader } from '@/components/ui/section-header'
 import {
-  NouveautesFiltered,
-  type FilteredProduct,
-} from '@/components/products/nouveautes-filtered'
+  ProductCard,
+  type ProductCardData,
+} from '@/components/products/product-card'
 import {
   StoreCard,
   type StoreCardData,
@@ -35,40 +35,14 @@ import {
   DEFAULT_HERO_SETTINGS,
   type HeroSettings,
 } from '@/lib/hero/get-hero-settings'
+import {
+  getAllActiveAutoPromos,
+  computeEffectivePrice,
+} from '@/lib/promotions/auto'
 
 export const instant = false
 
 // ===== Helpers =====
-
-function mapProductToFiltered(
-  p: any,
-  store: any,
-  rating?: { average: number; count: number }
-): FilteredProduct {
-  const imgs = p.product_images ?? []
-  const primary =
-    imgs.find((i: any) => i.is_primary)?.url ??
-    [...imgs].sort(
-      (a: any, b: any) => a.display_order - b.display_order
-    )[0]?.url ??
-    null
-
-  return {
-    id: p.id,
-    slug: p.slug,
-    name: p.name,
-    base_price: p.base_price,
-    availability: p.availability,
-    primary_image_url: primary,
-    store_name: store?.name,
-    store_slug: store?.slug,
-    average_rating: rating?.average ?? 0,
-    total_reviews: rating?.count ?? 0,
-    category_id: p.category_id ?? null,
-    category_slug: p.product_categories?.slug ?? null,
-    created_at: p.created_at,
-  }
-}
 
 function mapStoreToCard(s: any): StoreCardData {
   const openState = computeStoreStatus({
@@ -329,16 +303,132 @@ function FeaturedStoresSkeleton() {
   )
 }
 
-async function NewProducts() {
+// 🔥 SECTION : Promos du moment
+async function PromosDuMoment() {
   'use cache'
   cacheLife('minutes')
+  cacheTag('promos')
+
+  const promosByStore = await getAllActiveAutoPromos()
+  if (promosByStore.size === 0) return null
+
+  const storeIds = Array.from(promosByStore.keys())
   const supabase = createPublicClient()
 
   const { data: products, error } = await supabase
     .from('products')
     .select(
       `
-      id, slug, name, base_price, availability, created_at, category_id,
+      id, slug, name, base_price, availability, store_id, created_at,
+      product_images ( url, is_primary, display_order ),
+      stores ( name, slug )
+    `
+    )
+    .in('store_id', storeIds)
+    .eq('is_active', true)
+    .eq('moderation_status', 'approved')
+    .order('created_at', { ascending: false })
+    .limit(80)
+
+  if (error) {
+    console.error('[home] promo products error:', error.message)
+    return null
+  }
+
+  if (!products || products.length === 0) return null
+
+  const enriched = (products as any[])
+    .map((p) => {
+      const promos = promosByStore.get(p.store_id) ?? []
+      const basePrice = Number(p.base_price)
+      const effective = computeEffectivePrice(p.id, basePrice, promos)
+      if (!effective.applied_promo || effective.discount <= 0) return null
+
+      const discountPct =
+        basePrice > 0 ? (effective.discount / basePrice) * 100 : 0
+
+      const imgs = p.product_images ?? []
+      const primary =
+        imgs.find((i: any) => i.is_primary)?.url ??
+        [...imgs].sort(
+          (a: any, b: any) => a.display_order - b.display_order
+        )[0]?.url ??
+        null
+
+      return {
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        base_price: basePrice,
+        availability: p.availability,
+        primary_image_url: primary,
+        store_name: p.stores?.name,
+        store_slug: p.stores?.slug,
+        promo: {
+          final_price: effective.final,
+          discount_label: effective.applied_promo.label,
+        },
+        _discount_pct: discountPct,
+      }
+    })
+    .filter(Boolean) as any[]
+
+  if (enriched.length === 0) return null
+
+  enriched.sort((a, b) => b._discount_pct - a._discount_pct)
+  const top = enriched.slice(0, 8)
+
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
+      <SectionHeader
+        title="Promos du moment"
+        subtitle="Les meilleures réductions en cours"
+        action={{ label: 'Voir les boutiques', href: '/boutiques' }}
+      />
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        {top.map((p) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function PromosDuMomentSkeleton() {
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
+      <SectionHeader title="Promos du moment" />
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="rounded-xl border border-cream-300 bg-white overflow-hidden"
+          >
+            <Skeleton className="aspect-square" />
+            <div className="p-3 space-y-2">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+              <Skeleton className="h-6 w-24 mt-3" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+async function NewProducts() {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag('promos')
+
+  const supabase = createPublicClient()
+
+  const { data: products, error } = await supabase
+    .from('products')
+    .select(
+      `
+      id, slug, name, base_price, availability, created_at, category_id, store_id,
       product_categories ( name, slug ),
       product_images ( url, is_primary, display_order ),
       stores ( name, slug )
@@ -347,7 +437,7 @@ async function NewProducts() {
     .eq('is_active', true)
     .eq('moderation_status', 'approved')
     .order('created_at', { ascending: false })
-    .limit(24)
+    .limit(8)
 
   if (error) {
     console.error('[home] products error:', error.message)
@@ -356,59 +446,59 @@ async function NewProducts() {
 
   if (!products || products.length === 0) return null
 
-  const productIds = products.map((p: any) => p.id)
-  const { data: reviewsRows, error: reviewsError } = await supabase
-    .from('reviews')
-    .select('product_id, rating')
-    .in('product_id', productIds)
-    .eq('moderation_status', 'approved')
+  const promosByStore = await getAllActiveAutoPromos()
 
-  if (reviewsError) {
-    console.error('[home] reviews error:', reviewsError.message)
-  }
+  const cards: ProductCardData[] = products.map((p: any) => {
+    const imgs = p.product_images ?? []
+    const primary =
+      imgs.find((i: any) => i.is_primary)?.url ??
+      [...imgs].sort((a: any, b: any) => a.display_order - b.display_order)[0]
+        ?.url ??
+      null
 
-  const ratingMap: Record<string, { sum: number; count: number }> = {}
-  for (const r of reviewsRows ?? []) {
-    if (!r.product_id) continue
-    const cur = ratingMap[r.product_id] ?? { sum: 0, count: 0 }
-    cur.sum += r.rating ?? 0
-    cur.count += 1
-    ratingMap[r.product_id] = cur
-  }
-
-  const filtered = products.map((p: any) => {
-    const agg = ratingMap[p.id]
-    const average = agg && agg.count > 0 ? agg.sum / agg.count : 0
-    const count = agg?.count ?? 0
-    return mapProductToFiltered(p, p.stores, { average, count })
-  })
-
-  // Catégories présentes parmi les 24 produits récents (dédupliquées, triées A-Z)
-  const catMap = new Map<
-    string,
-    { id: string; name: string; slug: string }
-  >()
-  for (const p of products as any[]) {
-    if (p.category_id && p.product_categories) {
-      catMap.set(p.category_id, {
-        id: p.category_id,
-        name: p.product_categories.name,
-        slug: p.product_categories.slug,
-      })
+    let promo: { final_price: number; discount_label: string } | null = null
+    if (p.store_id) {
+      const promos = promosByStore.get(p.store_id) ?? []
+      if (promos.length > 0) {
+        const effective = computeEffectivePrice(
+          p.id,
+          Number(p.base_price),
+          promos
+        )
+        if (effective.applied_promo && effective.discount > 0) {
+          promo = {
+            final_price: effective.final,
+            discount_label: effective.applied_promo.label,
+          }
+        }
+      }
     }
-  }
-  const categories = Array.from(catMap.values()).sort((a, b) =>
-    a.name.localeCompare(b.name, 'fr')
-  )
+
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      base_price: p.base_price,
+      availability: p.availability,
+      primary_image_url: primary,
+      store_name: p.stores?.name,
+      store_slug: p.stores?.slug,
+      promo,
+    }
+  })
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
       <SectionHeader
         title="Nouveautés"
         subtitle="Les dernières créations publiées"
-        action={{ label: 'Explorer', href: '/categories' }}
+        action={{ label: 'Voir les catégories', href: '/categories' }}
       />
-      <NouveautesFiltered products={filtered} categories={categories} />
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        {cards.map((p) => (
+          <ProductCard key={p.id} product={p} />
+        ))}
+      </div>
     </section>
   )
 }
@@ -485,7 +575,10 @@ function HowItWorks() {
                   <div className="h-px flex-1 bg-cream-300" />
                 </div>
                 <div className="h-11 w-11 rounded-lg bg-white flex items-center justify-center mb-4 shadow-sm">
-                  <Icon className="h-5 w-5 text-berry-600" strokeWidth={1.75} />
+                  <Icon
+                    className="h-5 w-5 text-berry-600"
+                    strokeWidth={1.75}
+                  />
                 </div>
                 <h3 className="font-serif text-lg font-semibold text-ink-900 mb-1.5">
                   {step.title}
@@ -501,8 +594,6 @@ function HowItWorks() {
     </section>
   )
 }
-
-// ✅ getIsSeller importé depuis '@/lib/seller/get-is-seller'
 
 async function HeroSellerCta({
   className,
@@ -594,7 +685,7 @@ async function SellerCtaBanner() {
 export default function HomePage() {
   return (
     <div>
-      {/* ===== Hero (carousel si slides, fallback texte sinon) ===== */}
+      {/* ===== Hero ===== */}
       <Suspense fallback={<HeroFallback />}>
         <Hero />
       </Suspense>
@@ -619,7 +710,12 @@ export default function HomePage() {
         <FeaturedStores />
       </Suspense>
 
-      {/* ===== Nouveautés (avec filtres catégorie + tri) ===== */}
+      {/* ===== Promos du moment ===== */}
+      <Suspense fallback={<PromosDuMomentSkeleton />}>
+        <PromosDuMoment />
+      </Suspense>
+
+      {/* ===== Nouveautés (grille vitrine simple) ===== */}
       <Suspense fallback={<NewProductsSkeleton />}>
         <NewProducts />
       </Suspense>

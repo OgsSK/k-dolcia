@@ -13,6 +13,7 @@ import {
   Truck,
   Globe,
   Store as StoreIcon,
+  Zap,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +31,8 @@ export interface AdminPromotionItem {
   name: string
   description: string | null
   code: string | null
+  scope?: 'all' | 'products'
+  scope_ids?: string[]
   type: string
   value: number
   min_order_amount: number | null
@@ -84,11 +87,7 @@ export function AdminPromotionsList({ promotions, stores }: Props) {
   }
 
   function handleCreatePromo(input: any) {
-    // Wrapper pour passer store_id (ou null)
-    return adminCreatePromotionAction(
-      selectedStoreId || null,
-      input
-    )
+    return adminCreatePromotionAction(selectedStoreId || null, input)
   }
 
   return (
@@ -112,6 +111,7 @@ export function AdminPromotionsList({ promotions, stores }: Props) {
                 const isScheduled = new Date(p.starts_at) > now
                 const Icon = typeIcon(p.type)
                 const isGlobal = p.store_id === null
+                const isAuto = p.code === null
 
                 return (
                   <div
@@ -131,9 +131,26 @@ export function AdminPromotionsList({ promotions, stores }: Props) {
                           <span className="font-medium text-ink-900">
                             {p.name}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded bg-berry-50 px-2 py-0.5 font-mono text-xs font-semibold text-berry-700">
-                            {p.code}
-                          </span>
+                          {isAuto ? (
+                            <Badge
+                              variant="honey"
+                              className="text-[10px] gap-1"
+                            >
+                              <Zap className="h-2.5 w-2.5" />
+                              Auto
+                              {p.scope === 'products' ? (
+                                <span>
+                                  · {p.scope_ids?.length ?? 0} prod.
+                                </span>
+                              ) : (
+                                <span>· toute la boutique</span>
+                              )}
+                            </Badge>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded bg-berry-50 px-2 py-0.5 font-mono text-xs font-semibold text-berry-700">
+                              {p.code}
+                            </span>
+                          )}
                           {isGlobal ? (
                             <Badge
                               variant="honey"
@@ -143,7 +160,10 @@ export function AdminPromotionsList({ promotions, stores }: Props) {
                               Globale
                             </Badge>
                           ) : (
-                            <Badge variant="info" className="text-[10px] gap-1">
+                            <Badge
+                              variant="info"
+                              className="text-[10px] gap-1"
+                            >
                               <StoreIcon className="h-2.5 w-2.5" />
                               {p.store_name ?? 'Boutique'}
                             </Badge>
@@ -173,16 +193,17 @@ export function AdminPromotionsList({ promotions, stores }: Props) {
                         <div className="flex items-center gap-3 text-sm text-ink-700 flex-wrap">
                           <span className="inline-flex items-center gap-1">
                             <Icon className="h-3.5 w-3.5 text-berry-600" />
-                            {p.type === 'percentage' &&
-                              `-${p.value}%`}
+                            {p.type === 'percentage' && `-${p.value}%`}
                             {p.type === 'fixed_amount' &&
                               `-${p.value.toLocaleString('fr-FR')} F`}
                             {p.type === 'free_delivery' &&
                               'Livraison offerte'}
                           </span>
-                          <span className="text-ink-500 text-xs">
-                            {p.current_uses} / {p.max_uses ?? '∞'}
-                          </span>
+                          {!isAuto && (
+                            <span className="text-ink-500 text-xs">
+                              {p.current_uses} / {p.max_uses ?? '∞'}
+                            </span>
+                          )}
                         </div>
 
                         <p className="text-xs text-ink-500 flex items-center gap-1 mt-1">

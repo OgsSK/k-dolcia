@@ -13,6 +13,7 @@ import {
   Star,
   Images,
   Lock,
+  Zap,
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { ProductGallery } from './product-gallery'
@@ -40,15 +41,23 @@ interface Props {
     district: string | null
     is_open: boolean
     is_active: boolean
-    // ✅ Nouveaux champs transmis par la page produit
     next_open_at?: string | null
     closed_reason?: string | null
+    open_detail?: string | null
   } | null
   images: { url: string; is_primary: boolean; display_order: number }[]
   optionGroups: ProductOptionGroup[]
   isOwner: boolean
   reviewsAverage: number
   globalTotal: number
+  /** Promo automatique active — calculée côté serveur par la page produit. */
+  promo?: {
+    final_price: number
+    discount_label: string
+    type: string
+    value: number
+    max_discount_amount?: number | null
+  } | null
 }
 
 function formatNextOpen(iso: string | null | undefined): string | null {
@@ -72,13 +81,11 @@ export function ProductView({
   isOwner,
   reviewsAverage,
   globalTotal,
+  promo,
 }: Props) {
-  // ✅ URLs des variantes sélectionnées qui ont une image
   const [variantImages, setVariantImages] = useState<string[]>([])
-  // ✅ Toggle : l'utilisateur peut revenir aux photos produit même avec une variante active
   const [showProductPhotos, setShowProductPhotos] = useState(false)
 
-  // Reset du toggle à chaque changement de variante
   const variantKey = variantImages.join('|')
   useEffect(() => {
     setShowProductPhotos(false)
@@ -109,7 +116,6 @@ export function ProductView({
           productName={product.name}
         />
 
-        {/* Bandeau variante */}
         {variantImages.length > 0 && (
           <div className="rounded-lg border border-berry-200 bg-berry-50 px-3 py-2 text-xs flex items-center justify-between gap-3 flex-wrap">
             <span className="text-berry-800 flex items-center gap-1.5">
@@ -134,10 +140,27 @@ export function ProductView({
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-ink-900">{product.name}</h1>
+
           <div className="flex items-center gap-3 mt-3 flex-wrap">
-            <p className="text-3xl font-bold text-berry-700 tabular-nums">
-              {Number(product.base_price).toLocaleString('fr-FR')} FCFA
-            </p>
+            {promo ? (
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <p className="text-3xl font-bold text-berry-700 tabular-nums">
+                  {promo.final_price.toLocaleString('fr-FR')} FCFA
+                </p>
+                <p className="text-base text-ink-400 line-through tabular-nums">
+                  {Number(product.base_price).toLocaleString('fr-FR')} FCFA
+                </p>
+                <span className="inline-flex items-center gap-1 rounded-full bg-honey-100 text-honey-800 px-2.5 py-0.5 text-xs font-semibold">
+                  <Zap className="h-3 w-3" />
+                  {promo.discount_label}
+                </span>
+              </div>
+            ) : (
+              <p className="text-3xl font-bold text-berry-700 tabular-nums">
+                {Number(product.base_price).toLocaleString('fr-FR')} FCFA
+              </p>
+            )}
+
             {globalTotal > 0 && (
               <span className="inline-flex items-center gap-1 text-sm text-ink-600">
                 <Star className="h-4 w-4 fill-honey-400 text-honey-400" />
@@ -180,7 +203,6 @@ export function ProductView({
           </Link>
         )}
 
-        {/* ✅ Bandeau boutique fermée */}
         {store && !storeIsOpen && (
           <div className="rounded-lg border border-warning-300 bg-warning-50 p-3 flex items-start gap-2 text-sm">
             <Lock className="h-4 w-4 text-warning-700 shrink-0 mt-0.5" />
@@ -189,12 +211,11 @@ export function ProductView({
                 Boutique actuellement fermée
               </p>
               <p className="text-xs text-warning-700">
-                {store.closed_reason &&
-                !/actuellement ferm/i.test(store.closed_reason)
-                  ? store.closed_reason
-                  : nextOpenLabel
-                  ? `Réouverture ${nextOpenLabel}.`
-                  : 'Revenez à ses horaires d’ouverture pour commander.'}
+                {store.closed_reason ||
+                  store.open_detail ||
+                  (nextOpenLabel
+                    ? `Réouverture ${nextOpenLabel}.`
+                    : 'Revenez à ses horaires d’ouverture pour commander.')}
               </p>
             </div>
           </div>
@@ -228,6 +249,11 @@ export function ProductView({
           storeIsOpen={storeIsOpen}
           storeIsActive={store?.is_active ?? true}
           storeSlug={store?.slug}
+          promo={
+            promo
+              ? { ...promo, label: promo.discount_label }
+              : null
+          }
           onOptionImagesChange={setVariantImages}
         />
 
