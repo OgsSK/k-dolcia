@@ -1,6 +1,6 @@
 'use server'
 
-import { refresh, revalidatePath } from 'next/cache'
+import { refresh, revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -200,6 +200,7 @@ export async function createPromotionAction(
   }
 
   revalidatePath('/vendeur/promotions')
+  revalidateTag('promos')
   return { success: true, id: data?.id }
 }
 
@@ -259,6 +260,7 @@ export async function updatePromotionAction(
   }
 
   revalidatePath('/vendeur/promotions')
+  revalidateTag('promos')
   return { success: true, id: promotionId }
 }
 
@@ -286,6 +288,7 @@ export async function togglePromotionAction(
     return { error: 'Erreur' }
   }
   revalidatePath('/vendeur/promotions')
+  revalidateTag('promos')
   return { success: true }
 }
 
@@ -309,6 +312,7 @@ export async function deletePromotionAction(
     return { error: 'Erreur lors de la suppression' }
   }
   revalidatePath('/vendeur/promotions')
+  revalidateTag('promos')
   return { success: true }
 }
 
@@ -391,6 +395,7 @@ export async function adminCreatePromotionAction(
   }
 
   revalidatePath('/admin/promotions')
+  revalidateTag('promos')
   return { success: true, id: data?.id }
 }
 
@@ -413,6 +418,7 @@ export async function adminTogglePromotionAction(
 
   if (error) return { error: 'Erreur' }
   revalidatePath('/admin/promotions')
+  revalidateTag('promos')
   return { success: true }
 }
 
@@ -431,6 +437,7 @@ export async function adminDeletePromotionAction(
 
   if (error) return { error: 'Erreur lors de la suppression' }
   revalidatePath('/admin/promotions')
+  revalidateTag('promos')
   return { success: true }
 }
 

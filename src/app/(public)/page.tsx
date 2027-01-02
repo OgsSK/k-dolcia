@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Truck,
   Store as StoreIcon,
+  Tag,
 } from 'lucide-react'
 import { createPublicClient } from '@/lib/supabase/public'
 import { cn } from '@/lib/utils'
@@ -69,6 +70,33 @@ function mapStoreToCard(s: any): StoreCardData {
     is_open: !!s.is_open,
     is_open_now: openState.isOpen,
   }
+}
+
+// ===== Bandeau promo (apparaît uniquement s'il y a des promos actives) =====
+
+async function PromoTopBar() {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag('promos')
+
+  const promos = await getAllActiveAutoPromos()
+  if (promos.size === 0) return null
+
+  return (
+    <div className="bg-berry-800 text-white">
+      <div className="mx-auto max-w-7xl px-4 py-2 lg:px-8 flex items-center justify-center gap-2 text-xs sm:text-sm flex-wrap">
+        <Tag className="h-3.5 w-3.5 text-honey-400" />
+        <span>Des promotions en cours !</span>
+        <Link
+          href="/promos"
+          className="font-semibold text-honey-400 hover:underline inline-flex items-center gap-1"
+        >
+          Voir les offres
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+    </div>
+  )
 }
 
 // ===== Hero fallback (texte seul, sans slides) =====
@@ -383,7 +411,7 @@ async function PromosDuMoment() {
       <SectionHeader
         title="Promos du moment"
         subtitle="Les meilleures réductions en cours"
-        action={{ label: 'Voir les boutiques', href: '/boutiques' }}
+        action={{ label: 'Voir toutes les promos', href: '/promos' }}
       />
       <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {top.map((p) => (
@@ -685,6 +713,11 @@ async function SellerCtaBanner() {
 export default function HomePage() {
   return (
     <div>
+      {/* ===== Bandeau promo (apparaît uniquement s'il y a des promos) ===== */}
+      <Suspense fallback={null}>
+        <PromoTopBar />
+      </Suspense>
+
       {/* ===== Hero ===== */}
       <Suspense fallback={<HeroFallback />}>
         <Hero />
