@@ -19,9 +19,9 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SectionHeader } from '@/components/ui/section-header'
 import {
-  ProductCard,
-  type ProductCardData,
-} from '@/components/products/product-card'
+  NouveautesFiltered,
+  type FilteredProduct,
+} from '@/components/products/nouveautes-filtered'
 import {
   StoreCard,
   type StoreCardData,
@@ -40,11 +40,11 @@ export const instant = false
 
 // ===== Helpers =====
 
-function mapProductToCard(
+function mapProductToFiltered(
   p: any,
   store: any,
   rating?: { average: number; count: number }
-): ProductCardData {
+): FilteredProduct {
   const imgs = p.product_images ?? []
   const primary =
     imgs.find((i: any) => i.is_primary)?.url ??
@@ -64,6 +64,9 @@ function mapProductToCard(
     store_slug: store?.slug,
     average_rating: rating?.average ?? 0,
     total_reviews: rating?.count ?? 0,
+    category_id: p.category_id ?? null,
+    category_slug: p.product_categories?.slug ?? null,
+    created_at: p.created_at,
   }
 }
 
@@ -335,7 +338,8 @@ async function NewProducts() {
     .from('products')
     .select(
       `
-      id, slug, name, base_price, availability, created_at,
+      id, slug, name, base_price, availability, created_at, category_id,
+      product_categories ( name, slug ),
       product_images ( url, is_primary, display_order ),
       stores ( name, slug )
     `
@@ -343,7 +347,7 @@ async function NewProducts() {
     .eq('is_active', true)
     .eq('moderation_status', 'approved')
     .order('created_at', { ascending: false })
-    .limit(8)
+    .limit(24)
 
   if (error) {
     console.error('[home] products error:', error.message)
@@ -372,6 +376,31 @@ async function NewProducts() {
     ratingMap[r.product_id] = cur
   }
 
+  const filtered = products.map((p: any) => {
+    const agg = ratingMap[p.id]
+    const average = agg && agg.count > 0 ? agg.sum / agg.count : 0
+    const count = agg?.count ?? 0
+    return mapProductToFiltered(p, p.stores, { average, count })
+  })
+
+  // Catégories présentes parmi les 24 produits récents (dédupliquées, triées A-Z)
+  const catMap = new Map<
+    string,
+    { id: string; name: string; slug: string }
+  >()
+  for (const p of products as any[]) {
+    if (p.category_id && p.product_categories) {
+      catMap.set(p.category_id, {
+        id: p.category_id,
+        name: p.product_categories.name,
+        slug: p.product_categories.slug,
+      })
+    }
+  }
+  const categories = Array.from(catMap.values()).sort((a, b) =>
+    a.name.localeCompare(b.name, 'fr')
+  )
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 lg:px-8">
       <SectionHeader
@@ -379,20 +408,7 @@ async function NewProducts() {
         subtitle="Les dernières créations publiées"
         action={{ label: 'Explorer', href: '/categories' }}
       />
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {products.map((p: any) => {
-          const agg = ratingMap[p.id]
-          const average =
-            agg && agg.count > 0 ? agg.sum / agg.count : 0
-          const count = agg?.count ?? 0
-          return (
-            <ProductCard
-              key={p.id}
-              product={mapProductToCard(p, p.stores, { average, count })}
-            />
-          )
-        })}
-      </div>
+      <NouveautesFiltered products={filtered} categories={categories} />
     </section>
   )
 }
@@ -603,7 +619,7 @@ export default function HomePage() {
         <FeaturedStores />
       </Suspense>
 
-      {/* ===== Nouveautés ===== */}
+      {/* ===== Nouveautés (avec filtres catégorie + tri) ===== */}
       <Suspense fallback={<NewProductsSkeleton />}>
         <NewProducts />
       </Suspense>
