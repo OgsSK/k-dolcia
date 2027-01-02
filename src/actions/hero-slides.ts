@@ -1,6 +1,6 @@
-// src/actions/hero-slides.ts
-
 'use server'
+
+// src/actions/hero-slides.ts
 
 import { refresh, revalidatePath, updateTag } from 'next/cache'
 import { z } from 'zod'
@@ -11,7 +11,7 @@ export type HeroActionResult =
   | { success: true; url?: string }
   | null
 
-const MAX_IMAGE = 5 * 1024 * 1024  // 5 Mo
+const MAX_IMAGE = 5 * 1024 * 1024 // 5 Mo
 const MAX_VIDEO = 50 * 1024 * 1024 // 50 Mo
 
 // ============================================================
@@ -38,7 +38,9 @@ export async function uploadHeroMediaAction(
       return { error: 'Image trop lourde (5 Mo maximum)' }
     }
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
-    const path = `slides/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+    const path = `slides/${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 8)}.${ext}`
     const buffer = Buffer.from(await file.arrayBuffer())
 
     const { error } = await admin.storage
@@ -63,7 +65,9 @@ export async function uploadHeroMediaAction(
       return { error: 'Vidéo trop lourde (50 Mo maximum)' }
     }
     const ext = file.type === 'video/mp4' ? 'mp4' : 'webm'
-    const path = `slides/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+    const path = `slides/${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 8)}.${ext}`
     const buffer = Buffer.from(await file.arrayBuffer())
 
     const { error } = await admin.storage
@@ -86,27 +90,26 @@ export async function uploadHeroMediaAction(
 // ============================================================
 // Save slides + global settings
 // ============================================================
-const slideSchema = z
-  .object({
-    id: z.string().uuid().optional(),
-    media_type: z.enum(['image', 'video']),
-    media_url: z.string().url('Média requis'),
-    poster_url: z.string().url().optional().or(z.literal('')),
-    media_alt: z.string().trim().max(120).optional().or(z.literal('')),
-    eyebrow: z.string().trim().max(80).optional().or(z.literal('')),
-    title: z.string().trim().min(2, 'Titre requis').max(120),
-    subtitle: z.string().trim().max(300).optional().or(z.literal('')),
-    cta_primary_label: z.string().trim().max(60).optional().or(z.literal('')),
-    cta_primary_href: z.string().trim().max(200).optional().or(z.literal('')),
-    cta_secondary_label: z.string().trim().max(60).optional().or(z.literal('')),
-    cta_secondary_href: z.string().trim().max(200).optional().or(z.literal('')),
-    duration_ms: z.number().int().min(1000).max(60000),
-    is_active: z.boolean(),
-  })
-  .refine(
-    (s) => s.media_type !== 'video' || Boolean(s.poster_url),
-    { message: 'Une vidéo doit avoir une image poster (fallback mobile)', path: ['poster_url'] }
-  )
+
+// ✅ Poster optionnel : certaines vidéos (MOV iOS, WebM sans keyframe
+//    au début) ne permettent pas l'extraction automatique d'une image
+//    poster. On laisse passer et on avertit côté UI.
+const slideSchema = z.object({
+  id: z.string().uuid().optional(),
+  media_type: z.enum(['image', 'video']),
+  media_url: z.string().url('Média requis'),
+  poster_url: z.string().url().optional().or(z.literal('')),
+  media_alt: z.string().trim().max(120).optional().or(z.literal('')),
+  eyebrow: z.string().trim().max(80).optional().or(z.literal('')),
+  title: z.string().trim().min(2, 'Titre requis').max(120),
+  subtitle: z.string().trim().max(300).optional().or(z.literal('')),
+  cta_primary_label: z.string().trim().max(60).optional().or(z.literal('')),
+  cta_primary_href: z.string().trim().max(200).optional().or(z.literal('')),
+  cta_secondary_label: z.string().trim().max(60).optional().or(z.literal('')),
+  cta_secondary_href: z.string().trim().max(200).optional().or(z.literal('')),
+  duration_ms: z.number().int().min(1000).max(60000),
+  is_active: z.boolean(),
+})
 
 const saveSchema = z.object({
   slides: z.array(slideSchema),
@@ -124,7 +127,9 @@ export async function saveHeroSlidesAction(
 
   const parsed = saveSchema.safeParse(input)
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Erreur de validation' }
+    return {
+      error: parsed.error.issues[0]?.message ?? 'Erreur de validation',
+    }
   }
 
   const { slides, autoplay_enabled, transition_ms } = parsed.data
@@ -164,6 +169,7 @@ export async function saveHeroSlidesAction(
       is_active: s.is_active,
       updated_at: new Date().toISOString(),
     }
+
     if (s.id) {
       const { error } = await admin
         .from('hero_slides')

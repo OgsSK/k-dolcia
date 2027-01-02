@@ -90,7 +90,7 @@ export function HeroCarousel({ slides, autoplay, transitionMs }: Props) {
     return () => window.removeEventListener('keydown', h)
   }, [goPrev, goNext])
 
-  // Swipe mobile
+  // Swipe tactile
   const touchStartX = useRef<number | null>(null)
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX
@@ -105,7 +105,7 @@ export function HeroCarousel({ slides, autoplay, transitionMs }: Props) {
     touchStartX.current = null
   }
 
-  // Média à afficher selon le contexte
+  // Média à afficher
   const showVideo = current.media_type === 'video' && isDesktop
   const imgSrc =
     current.media_type === 'video' && !isDesktop
@@ -113,15 +113,27 @@ export function HeroCarousel({ slides, autoplay, transitionMs }: Props) {
       : current.media_url
 
   return (
-    <section className="border-b border-cream-300">
-      {/* ============ MOBILE : overlay full-bleed ============ */}
-      <div
-        className="relative lg:hidden"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
+    <section
+      className="relative w-full overflow-hidden border-b border-cream-300 bg-ink-900"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
+      {/* ---------- Média en fond (image ou vidéo) ---------- */}
+      {showVideo ? (
+        <video
+          key={`video-${current.id}`}
+          src={current.media_url}
+          poster={current.poster_url ?? undefined}
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{ animation: `heroFadeIn ${transitionMs}ms ease-in-out` }}
+        />
+      ) : (
         <Image
-          key={`m-${current.id}`}
+          key={`img-${current.id}`}
           src={imgSrc}
           alt={current.media_alt ?? ''}
           fill
@@ -130,182 +142,94 @@ export function HeroCarousel({ slides, autoplay, transitionMs }: Props) {
           className="object-cover"
           style={{ animation: `heroFadeIn ${transitionMs}ms ease-in-out` }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
+      )}
 
-        <div
-          key={`m-content-${current.id}`}
-          className="relative z-10 flex min-h-[560px] flex-col justify-end p-5 pb-20"
-          style={{ animation: `heroFadeIn ${transitionMs}ms ease-in-out` }}
-        >
-          {current.eyebrow && (
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/90 mb-2">
-              {current.eyebrow}
-            </p>
-          )}
-          <h1 className="font-semibold text-[28px] leading-[1.15] text-white tracking-tight whitespace-pre-line drop-shadow-sm">
-            {current.title}
-          </h1>
-          {current.subtitle && (
-            <p className="mt-3 text-[13px] text-white/90 leading-relaxed line-clamp-3 drop-shadow-sm">
-              {current.subtitle}
-            </p>
-          )}
+      {/* ---------- Overlay gradient responsive (lisibilité texte) ----------
+          Mobile  : bottom-to-top (bas sombre, haut de l'image net)
+          Desktop : left-to-right (gauche sombre pour le texte, droite 100 % nette) */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/40 to-black/10 lg:bg-gradient-to-r lg:from-black/85 lg:via-black/45 lg:to-transparent" />
 
-          <div className="mt-4 flex flex-col items-start gap-2">
-            {current.cta_primary_label && current.cta_primary_href && (
-              <Button asChild size="md">
-                <Link href={current.cta_primary_href}>
-                  {current.cta_primary_label}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
+      {/* ---------- Contenu (texte + CTA + badges + contrôles) ---------- */}
+      <div className="relative z-10 flex min-h-[560px] lg:min-h-[640px] xl:min-h-[720px]">
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8 flex flex-col justify-end pb-20 lg:pb-14 pt-10">
+          <div
+            key={`content-${current.id}`}
+            style={{ animation: `heroFadeIn ${transitionMs}ms ease-in-out` }}
+            className="max-w-2xl"
+          >
+            {/* Eyebrow */}
+            {current.eyebrow && (
+              <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-white/90 mb-2 sm:mb-3 lg:mb-4">
+                {current.eyebrow}
+              </p>
             )}
-            {current.cta_secondary_label && current.cta_secondary_href && (
-              <Button
-                asChild
-                size="md"
-                variant="outline"
-                className="border-white/40 bg-white/10 text-white hover:bg-white/20"
-              >
-                <Link href={current.cta_secondary_href}>
-                  {current.cta_secondary_label}
-                </Link>
-              </Button>
+
+            {/* Titre */}
+            <h1 className="font-semibold text-[28px] sm:text-4xl lg:text-5xl xl:text-6xl leading-[1.15] lg:leading-[1.05] text-white tracking-tight whitespace-pre-line drop-shadow-sm">
+              {current.title}
+            </h1>
+
+            {/* Sous-titre */}
+            {current.subtitle && (
+              <p className="mt-3 sm:mt-4 lg:mt-6 text-[13px] sm:text-base lg:text-lg text-white/90 leading-relaxed line-clamp-3 sm:line-clamp-none drop-shadow-sm">
+                {current.subtitle}
+              </p>
             )}
-          </div>
 
-          <div className="mt-4 pt-3 border-t border-white/20 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-white/85">
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="h-3 w-3" />
-              Vendeurs vérifiés
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Truck className="h-3 w-3" />
-              Livraison ou retrait
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <StoreIcon className="h-3 w-3" />
-              Paiement à la réception
-            </span>
-          </div>
-
-          {total > 1 && (
-            <CarouselControls
-              index={index}
-              total={total}
-              onPrev={goPrev}
-              onNext={goNext}
-              canPause={canAutoplay}
-              paused={userPaused}
-              onTogglePause={() => setUserPaused((v) => !v)}
-              onGoTo={setIndex}
-              variant="light"
-            />
-          )}
-        </div>
-      </div>
-
-      {/* ============ DESKTOP : 2 colonnes ============ */}
-      <div
-        className="hidden lg:block bg-gradient-to-b from-berry-50 to-cream-50"
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        <div className="mx-auto max-w-7xl px-8 py-12">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div
-              key={`d-content-${current.id}`}
-              style={{ animation: `heroFadeIn ${transitionMs}ms ease-in-out` }}
-            >
-              {current.eyebrow && (
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-berry-600 mb-4">
-                  {current.eyebrow}
-                </p>
+            {/* CTA */}
+            <div className="mt-4 sm:mt-6 lg:mt-8 flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
+              {current.cta_primary_label && current.cta_primary_href && (
+                <Button asChild size="md" className="sm:h-11 sm:px-5">
+                  <Link href={current.cta_primary_href}>
+                    {current.cta_primary_label}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
               )}
-              <h1 className="font-semibold text-5xl lg:text-6xl text-ink-900 leading-[1.05] tracking-tight whitespace-pre-line">
-                {current.title}
-              </h1>
-              {current.subtitle && (
-                <p className="mt-6 text-lg text-ink-600 max-w-lg leading-relaxed">
-                  {current.subtitle}
-                </p>
-              )}
-              <div className="mt-8 flex flex-wrap gap-3">
-                {current.cta_primary_label && current.cta_primary_href && (
-                  <Button asChild size="lg">
-                    <Link href={current.cta_primary_href}>
-                      {current.cta_primary_label}
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                )}
-                {current.cta_secondary_label && current.cta_secondary_href && (
-                  <Button asChild size="lg" variant="outline">
-                    <Link href={current.cta_secondary_href}>
-                      {current.cta_secondary_label}
-                    </Link>
-                  </Button>
-                )}
-              </div>
-
-              {total > 1 && (
-                <div className="mt-8">
-                  <CarouselControls
-                    index={index}
-                    total={total}
-                    onPrev={goPrev}
-                    onNext={goNext}
-                    canPause={canAutoplay}
-                    paused={userPaused}
-                    onTogglePause={() => setUserPaused((v) => !v)}
-                    onGoTo={setIndex}
-                    variant="dark"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-cream-100 shadow-sm">
-              {showVideo ? (
-                <video
-                  key={`d-video-${current.id}`}
-                  src={current.media_url}
-                  poster={current.poster_url ?? undefined}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="absolute inset-0 w-full h-full object-cover"
-                  style={{ animation: `heroFadeIn ${transitionMs}ms ease-in-out` }}
-                />
-              ) : (
-                <Image
-                  key={`d-img-${current.id}`}
-                  src={imgSrc}
-                  alt={current.media_alt ?? ''}
-                  fill
-                  priority={index === 0}
-                  sizes="50vw"
-                  className="object-cover"
-                  style={{ animation: `heroFadeIn ${transitionMs}ms ease-in-out` }}
-                />
+              {current.cta_secondary_label && current.cta_secondary_href && (
+                <Button
+                  asChild
+                  size="md"
+                  variant="outline"
+                  className="border-white/40 bg-white/10 text-white hover:bg-white/20 sm:h-11 sm:px-5"
+                >
+                  <Link href={current.cta_secondary_href}>
+                    {current.cta_secondary_label}
+                  </Link>
+                </Button>
               )}
             </div>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-cream-300/60 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-ink-500">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-success-600" />
-              Vendeurs vérifiés
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Truck className="h-4 w-4 text-berry-600" />
-              Livraison ou retrait
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <StoreIcon className="h-4 w-4 text-honey-600" />
-              Paiement à la réception
-            </span>
+          {/* Trust badges + contrôles (bottom) */}
+          <div className="mt-6 lg:mt-8 pt-4 lg:pt-6 border-t border-white/20 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-1.5 text-[10px] sm:text-xs text-white/85">
+              <span className="inline-flex items-center gap-1 sm:gap-1.5">
+                <ShieldCheck className="h-3 w-3 sm:h-4 sm:w-4" />
+                Vendeurs vérifiés
+              </span>
+              <span className="inline-flex items-center gap-1 sm:gap-1.5">
+                <Truck className="h-3 w-3 sm:h-4 sm:w-4" />
+                Livraison ou retrait
+              </span>
+              <span className="inline-flex items-center gap-1 sm:gap-1.5">
+                <StoreIcon className="h-3 w-3 sm:h-4 sm:w-4" />
+                Paiement à la réception
+              </span>
+            </div>
+
+            {total > 1 && (
+              <CarouselControls
+                index={index}
+                total={total}
+                onPrev={goPrev}
+                onNext={goNext}
+                canPause={canAutoplay}
+                paused={userPaused}
+                onTogglePause={() => setUserPaused((v) => !v)}
+                onGoTo={setIndex}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -322,7 +246,6 @@ function CarouselControls({
   paused,
   onTogglePause,
   onGoTo,
-  variant,
 }: {
   index: number
   total: number
@@ -332,24 +255,16 @@ function CarouselControls({
   paused: boolean
   onTogglePause: () => void
   onGoTo: (i: number) => void
-  variant: 'light' | 'dark'
 }) {
-  const dotActive =
-    variant === 'light' ? 'bg-white' : 'bg-berry-600'
-  const dotInactive =
-    variant === 'light' ? 'bg-white/40' : 'bg-ink-300'
-  const btnClass =
-    variant === 'light'
-      ? 'text-white/85 hover:text-white'
-      : 'text-ink-600 hover:text-ink-900'
+  const btnClass = 'text-white/85 hover:text-white transition-colors'
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 shrink-0">
       <button
         type="button"
         onClick={onPrev}
         aria-label="Slide précédent"
-        className={cn('p-1 transition-colors', btnClass)}
+        className={cn('p-1', btnClass)}
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -364,7 +279,7 @@ function CarouselControls({
             aria-current={i === index ? 'true' : undefined}
             className={cn(
               'h-1.5 rounded-full transition-all',
-              i === index ? `${dotActive} w-6` : `${dotInactive} w-1.5`
+              i === index ? 'bg-white w-6' : 'bg-white/40 w-1.5'
             )}
           />
         ))}
@@ -374,7 +289,7 @@ function CarouselControls({
         type="button"
         onClick={onNext}
         aria-label="Slide suivant"
-        className={cn('p-1 transition-colors', btnClass)}
+        className={cn('p-1', btnClass)}
       >
         <ChevronRight className="h-5 w-5" />
       </button>
@@ -384,7 +299,7 @@ function CarouselControls({
           type="button"
           onClick={onTogglePause}
           aria-label={paused ? 'Reprendre le défilement' : 'Mettre en pause'}
-          className={cn('p-1 transition-colors', btnClass)}
+          className={cn('p-1 ml-1', btnClass)}
         >
           {paused ? (
             <Play className="h-4 w-4" />
